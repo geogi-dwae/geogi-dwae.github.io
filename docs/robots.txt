@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://geogi-dwae.github.io/sitemap.xml

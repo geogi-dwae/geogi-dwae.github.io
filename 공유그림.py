@@ -1,0 +1,20 @@
+"""장소마다 한 장, 첫 화면 한 장 공유 그림(1200x630, 입체 길). 만들기.py를 돌리고 서버를 켠 뒤 실행: python 공유그림.py [조각/전체]"""
+import json,sys,os,io,urllib.parse
+from pathlib import Path
+from PIL import Image
+from playwright.sync_api import sync_playwright
+H=Path(__file__).resolve().parent;S=H/'docs';(S/'og').mkdir(exist_ok=True);U=os.environ.get("TEST_URL") or "http://localhost:8852/"
+P=json.load(open(H/'자료/places.json',encoding='utf8'));i,n=map(int,(sys.argv[1] if len(sys.argv)>1 else '0/1').split('/'))
+CSS="""main{max-width:none!important;padding:0!important}.top,.seek,.lead,.mode,.osm,.tabs,.res,.bar,.chips,.ai,.find,.found,.src3,footer,.back,h1:not(.sign h1),.jump{display:none!important}
+.stage{border-radius:0!important;position:fixed!important;inset:0;margin:0!important;padding:0!important}.stage.d3 .sign{position:absolute!important;clip-path:none!important;width:600px!important;height:auto!important;left:60px;top:104px;display:block!important;overflow:visible!important}.sign h1,.sign h2{font-size:68px!important;line-height:1.15!important}.sign span{display:none}.stage{background:linear-gradient(#a9dbe4,#dcf0e6 58%,#f7ecd2)}
+#road{position:absolute!important;left:600px;top:50px;width:600px!important;height:560px!important;margin:0!important}#t1{font:800 30px P;margin:0 0 14px}#t2{font:500 36px/1.4 P;margin:16px 0 0;max-width:440px;word-break:keep-all}"""
+with sync_playwright() as p:
+    b=p.chromium.launch(args=['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']);g=b.new_page(viewport={'width':1200,'height':630})
+    for q in P[i::n]+([None] if i==0 else []):
+        s=q['n'].replace(' ','-') if q else '첫화면';g.goto('about:blank');g.goto(U+('p/'+urllib.parse.quote(s)+'/' if q else '')+'#s');g.wait_for_selector('.on');g.add_style_tag(content=CSS)
+        g.evaluate("""([home,both])=>{const h=document.querySelector('.sign h1,.sign h2'),t=document.querySelector('.res h2 span:not([hidden])').textContent,a=document.createElement('p'),b=document.createElement('p');a.id='t1';b.id='t2';a.textContent=home?'거기 돼?':'거기 돼? '+(both?'유모차 기준, ':'')+'관광공사 기록';b.textContent=home?'길이 어디까지 적혀 있을까':t;if(home)h.textContent='AI가 추천한 곳,\\n밀어 보세요',h.style.whiteSpace='pre-line',document.querySelector('.stage .sign').style.top='44px';h.before(a);h.after(b);road3d.big=1.5;road3d.resize()}""",[not q,bool(q and 'w' in q)])
+        if q:g.evaluate("document.querySelector('#push').click()");g.wait_for_selector('#push.done',state='attached');g.wait_for_timeout(1700)
+        else:g.wait_for_timeout(4500)  # 처음 카메라 움직임이 끝난 뒤
+        Image.open(io.BytesIO(g.screenshot())).convert('RGB').save(S/'og'/f'{s}.png',optimize=True)
+    b.close()
+print(len(P[i::n]),'장')

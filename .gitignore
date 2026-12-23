@@ -1,0 +1,6 @@
+# 키와 GenRank 원본 답은 공개 저장소에 올리지 않는다
+자료/genrank/
+.env*
+keys.json
+__pycache__/
+글꼴/
