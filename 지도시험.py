@@ -3,6 +3,7 @@ import sys,json,os,math,urllib.parse
 import numpy as np
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+import 시험준비
 i,n=map(int,sys.argv[1].split('/'));eng=sys.argv[2] if len(sys.argv)>2 else 'chromium';H=Path(__file__).parent
 P=[p for p in json.load(open(H/'자료/places.json',encoding='utf8')) if (H/'자료/지도/화면'/(p['n'].replace(' ','-')+'.json')).exists()][i::n];U=os.environ.get("TEST_URL") or "http://localhost:8852/";bad=[];ok=0
 PICK=json.load(open(H/'자료/지도/고른위치.json',encoding='utf8'))
@@ -47,8 +48,8 @@ with sync_playwright() as p:
         N=q['n'];g.set_viewport_size({'width':375,'height':(760,600)[k//2%2]});g.goto('about:blank');g.goto(U+'p/'+urllib.parse.quote(N.replace(' ','-'))+'/#'+'sw'[k%2]);g.wait_for_selector('.on')
         try:
             g.click('[data-m=m]');g.wait_for_function('road3d.map');g.wait_for_timeout(500);o,L,a,*_=g.evaluate(HIT);t(not o,f'{N} 시작 {o}');t(any('출발' in x for x in L),N+' 출발 이름표')
-            g.click('#push');g.wait_for_selector('#push.done');g.wait_for_timeout(500);o,L,z,c,tr,S,ln,e=g.evaluate(HIT);mc=max(mc,c);mt=max(mt,tr);t(not o,f'{N} 끝 {o}');t(all(v==v for v in z),N+' 빈 값');t(math.dist((z[0],z[2]),(e['x'],e['z']))<.05,N+' 끝까지 못 감');g.wait_for_timeout(2600);o,L,*_=g.evaluate(HIT);t(not o,f'{N} 도착 뒤 {o}');t((json.load(open(H/'자료/지도/화면'/(N.replace(' ','-')+'.json'),encoding='utf8'))['g'] or N) in L,N+' 도착 이름표 '+str(L));t(g.evaluate("(()=>{const m=road3d.map,r=m.ride.position,q=m.goal.position,f=m.ride.rotation.y,d=Math.hypot(q.x-r.x,q.z-r.z);return !m.free||((q.x-r.x)*-Math.sin(f)+(q.z-r.z)*-Math.cos(f))/d>.8&&d>1.3})()"),N+' 장소를 등지거나 뚫음');t(('지나야' in g.inner_text('#hint'))==(not g.evaluate('road3d.map.free')),N+' 안내 '+g.inner_text('#hint'));t(g.locator('.osm:visible').count()==1,N+' 지도 출처')
-            g.click('[data-m=r]');g.wait_for_timeout(100);t(g.evaluate('!road3d.map') and '밀어 보세요' in g.inner_text('#hint'),N+' 기록으로 돌아오기')
+            g.click('#push');g.wait_for_function("/처음부터/.test(document.querySelector('#push').textContent)");g.wait_for_timeout(500);o,L,z,c,tr,S,ln,e=g.evaluate(HIT);mc=max(mc,c);mt=max(mt,tr);t(not o,f'{N} 끝 {o}');t(all(v==v for v in z),N+' 빈 값');t(math.dist((z[0],z[2]),(e['x'],e['z']))<.05,N+' 끝까지 못 감');g.wait_for_timeout(2600);o,L,*_=g.evaluate(HIT);t(not o,f'{N} 도착 뒤 {o}');t((json.load(open(H/'자료/지도/화면'/(N.replace(' ','-')+'.json'),encoding='utf8'))['g'] or N) in L,N+' 도착 이름표 '+str(L));t(g.evaluate("(()=>{const m=road3d.map,r=m.ride.position,q=m.goal.position,f=m.ride.rotation.y,d=Math.hypot(q.x-r.x,q.z-r.z);return !m.free||((q.x-r.x)*-Math.sin(f)+(q.z-r.z)*-Math.cos(f))/d>.8&&d>1.3})()"),N+' 장소를 등지거나 뚫음');t(('지나야' in g.inner_text('#hint'))==(not g.evaluate('road3d.map.free')),N+' 안내 '+g.inner_text('#hint'));t(g.locator('.osm:visible').count()==1,N+' 지도 출처')
+            g.click('[data-m=r]');g.wait_for_timeout(100);t(g.evaluate('!road3d.map') and g.locator('.steps button:visible').count()>1,N+' 기록으로 돌아오기')
         except Exception as x:
             if 'crashed' in str(x) and died<6:died+=1;todo.insert(0,(k,q));g=b.new_page(viewport={'width':375,'height':760});g.set_default_timeout(20000);g.on('pageerror',lambda e:bad.append('오류 '+str(e)));continue
             bad.append(N+' '+str(x)[:120])

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0a5c42">
+<title>도착해서 걷기 | 나들이 길동무</title><meta name="description" content="주차장이나 정류장에서 내려 켜면, 계단과 턱, 가파른 길이 나오기 전에 화면과 말로 알려 드립니다."><link rel="stylesheet" href="walk.css"></head>
+<body>
+<main id="pick" hidden>
+  <div class="bar0"><a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0a5c42"/><path d="M4 23h24" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M11 23c0-7 10-5 10-12" fill="none" stroke="#ffd338" stroke-width="3" stroke-linecap="round" stroke-dasharray=".1 4.6"/><circle cx="21" cy="8.5" r="3" fill="#ffd338"/><circle cx="10" cy="12.5" r="3" fill="#fff"/></svg>나들이 길동무</a><div class="who" role="group" aria-label="누구와 가나요"><button type="button" data-w="s">유모차</button><button type="button" data-w="w">휠체어</button></div></div>
+  <h1>도착하셨나요?<br>함께 걸어 드립니다</h1>
+  <p class="lead">주차장이나 정류장에서 내리면 켜 주세요. 계단, 턱, 가파른 길이 나오기 전에 화면과 말로 알려 드립니다.</p>
+  <button type="button" id="near" class="main">가까운 곳 찾기</button><p id="nearmsg" role="status" hidden></p>
+  <label for="q">장소로 찾기</label><input id="q" type="search" autocomplete="off" placeholder="장소나 지역 이름">
+  <ul id="noway" hidden></ul><ul id="list"></ul><p id="none" hidden>찾는 곳이 없습니다. 아직은 31곳만 길을 안내합니다.<button type="button">31곳 모두 보기</button></p>
+  <p class="fine src">출처: GenRank.com, 한국관광공사, © OpenStreetMap 기여자. GenRank 순위와 AI 답에 나온 곳 가운데 지도에서 길을 잰 곳입니다.</p>
+</main>
+<main id="walk" hidden>
+  <div id="view"><div id="stage" aria-hidden="true"></div><div id="focus"></div><small id="osm">© OpenStreetMap 기여자</small></div>
+  <div id="top"><a id="home" class="round" href="./" aria-label="장소 다시 고르기" data-i="back"></a><div class="who" role="group" aria-label="누구와 가나요"><button type="button" data-w="s">유모차</button><button type="button" data-w="w">휠체어</button></div></div>
+  <section id="sign" hidden><span id="ic"></span><div><h1 id="big"></h1><p id="sub"></p></div><p id="next" hidden></p></section>
+  <div id="side" hidden><button type="button" id="snd" class="snd round" data-i="snd"></button><button type="button" id="report" class="round" data-i="pin"><span>불편한 곳 <br>저장</span></button></div>
+  <p id="gps" hidden></p>
+  <p id="saved" role="status" hidden><span></span><button type="button">취소</button></p>
+  <div id="sheet">
+    <div id="ready">
+      <div class="rh"><h1 id="rname"></h1><button type="button" id="rsnd" class="snd" data-i="snd"><span>소리 켜짐</span></button></div><p id="rmeta"></p>
+      <p id="rnote" hidden></p>
+      <div id="rcard"><span id="ric"></span><div><b id="rbig"></b><p id="rsub"></p></div></div>
+      <p id="rheard" hidden></p>
+      <h2>가는 길에 만나는 것</h2><ol id="plan"></ol>
+      <section id="mine" hidden><h2>내가 저장한 곳</h2><ul></ul></section>
+      <p class="fine">화면이 켜져 있는 동안 안내합니다. 위쪽 안내 카드를 누르면 다시 읽어 드립니다. 위치는 이 휴대폰 안에서만 쓰고 밖으로 보내지 않습니다.</p>
+      <div class="foot"><a id="first" class="tel main" data-i="phone" hidden><span>먼저 전화 <b></b></span></a><button type="button" id="start" class="main" data-i="go">안내 시작</button><div class="two"><button type="button" id="demo">길 미리 보기</button></div></div>
+    </div>
+    <div id="going" hidden>
+      <div id="strip" aria-hidden="true"></div>
+      <div id="bar"><div><b id="eta"></b><span id="where"></span></div><a id="call" class="tel round" data-i="phone" hidden></a><button type="button" id="stop">끝내기</button></div>
+      <a id="lead" target="_blank" rel="noopener noreferrer" hidden>출발점까지 길찾기 열기</a>
+      <section id="arrive" hidden><a id="acall" class="tel main" data-i="phone" hidden><span>전화 <b></b></span></a><button type="button" id="over" hidden>도움을 받아 계단을 지났어요</button><details id="asks"><summary>직원에게 이렇게 물어보세요</summary><ol id="ask"></ol></details><div class="two"><a id="inside" target="_blank" rel="noopener">안쪽 길과 시설 보기</a><button type="button" id="finish">안내 마치기</button></div><p id="backnote" class="fine"></p></section>
+    </div>
+  </div>
+  <div id="say" role="dialog" aria-modal="true" aria-labelledby="sayt" hidden><div><div class="sayh"><h2 id="sayt">여기에 무엇이 있나요?</h2><button type="button" id="sayx" class="round" data-i="x" aria-label="닫기"></button></div><p>지금 계신 자리를 저장해 두었다가, 다음에 오시면 미리 알려 드립니다.</p><div id="tiles"></div></div></div>
+</main>
+<div id="live" role="status" class="sr"></div>
+<script src="list.js"></script><script src="logic.js"></script><script src="walk.js"></script>
+</body></html>
