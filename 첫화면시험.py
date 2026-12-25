@@ -13,14 +13,14 @@ with sync_playwright() as p:
     Q=lambda v_:g.evaluate("v=>{const e=document.querySelector('#q');e.value=v;e.dispatchEvent(new Event('input'))}",v_)
     X="()=>+document.querySelector('#ride').getAttribute('transform').match(/translate\\(([\\d.]+)/)[1]"
     g.goto(U);v=lambda:g.locator('#list li:visible').count();F="document.querySelector('.find').getBoundingClientRect().top+scrollY"
-    t(v()==10,f'처음 {v()}곳');h0=g.evaluate(F);t('민속촌' in g.locator('.sign').inner_text() and '계단' in g.locator('.verdict').inner_text(),'첫 화면 결론은 처음부터 보임')
+    t(v()==(6 if W<640 else 12),f'처음 {v()}곳');h0=g.evaluate(F);t('민속촌' in g.locator('.sign').inner_text() and '계단' in g.locator('.verdict').inner_text(),'첫 화면 결론은 처음부터 보임')
     AT=lambda q=g:q.evaluate("[...document.querySelectorAll('.steps button')].findIndex(e=>e.getAttribute('aria-pressed')=='true')")
     t('조심할 곳 있음' in g.locator('.badge:visible').inner_text() and '급경사' in g.locator('.verdict h2').inner_text(),'결론이 처음부터 보임');t(AT()==0 and '턱 없음' in g.locator('.steps').inner_text(),'첫 단계 설명')
     g.wait_for_function("document.querySelector('#push').textContent=='처음부터 다시 보기'",timeout=25000);t(AT()==2 and '안내지도' in g.locator('#hint').text_content(),'저절로 끝까지');t(g.evaluate(X)>300,f'끝 자리 {g.evaluate(X)}');t(abs(g.evaluate(F)-h0)<1,'설명이 바뀌어도 화면이 안 밀림')
     r=g.locator('#road').bounding_box();k=min(520,r['width'])/360;y=r['y']+r['height']*.6
     g.click('.steps button:nth-child(2)');g.wait_for_timeout(2500);t(abs(g.evaluate(X)-205)<2 and '비나 눈' in g.locator('#hint').text_content() and g.locator('#push').inner_text()=='길 따라가 보기',f'단계 눌러 뒤로 {g.evaluate(X)}');x=g.evaluate(X);g.wait_for_timeout(3000);t(abs(g.evaluate(X)-x)<1,'누른 단계에 머묾')
     g.mouse.click(r['x']+100*k,y);g.wait_for_timeout(100);g.mouse.move(r['x']+100*k,y);g.mouse.down();g.mouse.move(r['x']+101*k,y+60,steps=4);g.mouse.up();t(abs(g.evaluate(X)-x)<2,'톡 치거나 세로로 넘길 때는 가만히')
-    g.click('.tabs button:nth-child(3)');t('자작나무숲' in g.locator('.sign').inner_text() and '완만' in g.locator('#said').text_content() and not g.locator('.mode:visible').count() and '나무계단' in g.locator('.steps').inner_text() and '산림 도로' in g.locator('.verdict h2').inner_text(),'대표 바꾸기');g.click('.tabs button:nth-child(2)');t('수원 화성' in g.locator('.sign').inner_text() and g.locator('.steps button').count()==2 and '입구부터 전화 확인' in g.locator('.badge:visible').inner_text(),'대표 되돌리기');t('undefined' not in g.locator('body').inner_text(),'undefined')
+    g.click('.tabs button:nth-child(3)');t('자작나무숲' in g.locator('.sign').inner_text() and '완만' in g.locator('#said').text_content() and not g.locator('.mode:visible').count() and '나무계단' in g.locator('.steps').inner_text() and '산림 도로' in g.locator('.verdict h2').inner_text(),'대표 바꾸기');g.click('.tabs button:nth-child(2)');t('수원 화성' in g.locator('.sign').inner_text() and g.locator('.steps button').count()==2 and '가는 길에 턱' in g.locator('.badge:visible').inner_text(),'대표 되돌리기');t('undefined' not in g.locator('body').inner_text(),'undefined')
     g.click('.steps button:nth-child(2)');DONE="document.querySelector('#push').textContent=='처음부터 다시 보기'";g.wait_for_function(DONE);t(abs(g.evaluate(X)-134)<2,f'수원 화성 멈춤 {g.evaluate(X)}');t('입구 앞 턱과 안쪽 길을 전화로 확인해야 합니다' in g.locator('.verdict h2').inner_text(),'수원 화성 결론')
     g.locator('#road').scroll_into_view_if_needed();g.wait_for_timeout(200);r=g.locator('#road').bounding_box();y=r['y']+r['height']*.6
     g.mouse.move(r['x']+130*k,y);g.mouse.down();g.mouse.move(r['x']+70*k,y,steps=6);g.wait_for_timeout(200);t(abs(g.evaluate(X)-74)<5,f'손가락 뒤로 {g.evaluate(X)}')
@@ -42,23 +42,23 @@ with sync_playwright() as p:
         g.fill('#q0',q);t(n in g.locator('#hits').inner_text() if n else True,f'비슷한 이름 {q} '+g.locator('#hits').inner_text())
     g.press('#q0','Escape');g.fill('#q0','')
     g.fill('#q0','경주');g.press('#q0','Enter');g.wait_for_timeout(700);t(v()==7 and g.locator('.sign h2').count()==1,f'여러 곳이면 목록으로 {v()}');g.goto('about:blank');g.goto(U)
-    g.click('.seek>button');t('적어 주세요' in g.locator('#hits').inner_text(),'빈칸으로 찾기');g.select_option('#reg','제주');Q('경주');t('검색어' in g.locator('#cnt').inner_text(),'검색어와 조건이 안 맞을 때');g.click('.logo');t(v()==10 and g.input_value('#q')=='' and g.input_value('#reg')=='','로고로 처음부터')
+    g.click('.seek>button');t('적어 주세요' in g.locator('#hits').inner_text(),'빈칸으로 찾기');g.select_option('#reg','제주');Q('경주');t('검색어' in g.locator('#cnt').inner_text(),'검색어와 조건이 안 맞을 때');g.click('.logo');t(v()==(6 if W<640 else 12) and g.input_value('#q')=='' and g.input_value('#reg')=='','로고로 처음부터')
     g.goto('about:blank');g.goto(U+'p/'+urllib.parse.quote('전주한옥마을')+'/#w.nodetour.20261220');t('오목대 계단을 피해 가는 길은 없대요' in g.locator('.verdict h2').inner_text(),'어디 계단인지 말함');g.click('#other');g.wait_for_selector('#list');t(g.locator('.who [data-w=w]').get_attribute('aria-pressed')=='true','다른 곳을 봐도 휠체어 그대로');g.click('.who [data-w=s]');g.goto('about:blank');g.goto(U)
     g.fill('#q0','제주 수족관');t('아쿠아플라넷 제주' in g.locator('#hits').inner_text(),'비슷한 말로 찾아 줌');g.fill('#q0','동물원');t(g.locator('#hits a').count()>=3,'동물원 후보');g.fill('#q0','제주 스키장');t('제주' in g.locator('#hits').inner_text() and '검색 결과는' in g.locator('#hits').inner_text(),'아는 말로 찾아 줌')
     for go in('.seekl','.logo'):
         g.evaluate('localStorage.clear()');g.goto('about:blank');g.goto(U+'p/'+urllib.parse.quote('수원-화성')+'/#w');g.locator(f'header {go}, header a[href*=find]' if go=='.seekl' else go).first.click();g.wait_for_selector('#list');g.wait_for_timeout(300);t(g.locator('.who [data-w=w]').get_attribute('aria-pressed')=='true','링크로 와도 휠체어 그대로 '+go)
     g.click('.who [data-w=s]');g.goto('about:blank');g.goto(U)
     # 지역 쪽: 유모차와 휠체어를 따로 표시
-    g.goto(U+'r/'+urllib.parse.quote('제주')+'/');x=g.locator('.list').inner_text();t('유모차: 다닐 수 있음' in x and '휠체어: 안쪽은 전화 확인' in x and g.locator('.tag').count()==16,'지역 쪽 두 표시');g.goto(U)
+    g.goto(U+'r/'+urllib.parse.quote('제주')+'/');x=g.locator('.list').text_content();t('유모차: 다닐 수 있음' in x and '휠체어: 입구까지 턱 없음' in x and g.locator('.tag').count()==16,'지역 쪽 두 표시');g.click('.who [data-w=w]');x=g.locator('.list').inner_text();t(': ' not in x.split('있는 시설')[0] and g.locator('.tag:visible').count()==8,'지역 쪽에서 휠체어만 보기');g.click('.who [data-w=s]');g.goto(U)
     # 찾기
     for q,n,name in (('비자림',1,'비자림'),('제주 비자림',1,'비자림'),('경기 에버랜드',1,'에버랜드'),('경상북도',9,''),('제주비자림',1,'비자림'),('충청도단양',3,''),('수도권',24,''),('용인에버랜드',1,''),('서울시',9,''),('서울특별시 과학관',1,'국립어린이과학관'),('제주도',8,''),('롯데월드',0,'')):
         Q(q);t(v()==n,f'찾기 {q} {v()}');
         if name:t(name in g.locator('#list li:visible').first.inner_text(),f'찾기 {q} 이름')
         if not n:t('찾는 이름이 없습니다' in g.locator('#cnt').inner_text(),'빈 결과 안내')
     g.click('#every');t(v()==58 and g.input_value('#q')=='','전체 보기')
-    for a,n in zip('abcd',(4,10,27,17)):
+    for a,n in zip('abcdh',(3,20,20,12,3)):
         g.click(f'.rows [data-g={a}]');t(v()==n and f'{n}곳' in g.locator('#cnt').inner_text(),f'묶음 {a} {v()}');t(g.locator('#every:visible').count()==1,'되돌리기 단추')
-    Q('롯데');t(v()==0,'묶음 안 찾기');Q('제주');t('다른 길 상태' in g.locator('#cnt').inner_text() or v()>0,'묶음과 이름을 함께');g.click('#every');g.goto('about:blank');g.goto(U);t(v()==10,'새로 들어오면 처음 목록');g.evaluate('sessionStorage.clear()');g.goto('about:blank');g.goto(U);g.click('#rest');t(v()==58 and g.locator('#rest:visible').count()==0,'모두 보기')
+    Q('롯데');t(v()==0,'묶음 안 찾기');Q('제주');t('다른 길 상태' in g.locator('#cnt').inner_text() or v()>0,'묶음과 이름을 함께');g.click('#every');g.goto('about:blank');g.goto(U);t(v()==(6 if W<640 else 12),'새로 들어오면 처음 목록');g.evaluate('sessionStorage.clear()');g.goto('about:blank');g.goto(U);g.click('#rest');t(v()==58 and g.locator('#rest:visible').count()==0,'모두 보기')
     # 링크 58개
     L=g.evaluate("[...document.querySelectorAll('#list a')].map(a=>a.href)");t(len(set(L))==58,'링크 수');t(all(g.request.get(l,max_retries=3).ok for l in L),'깨진 링크')
     # 들은 답 모으기

@@ -9,13 +9,14 @@
 갱신        한 주에 한 번 실행한다. /runs에서 새 주가 끝났을 때만 답을 다시 받고, 받은 주는 저장해 두고 다시 부르지 않는다.
             AI 답 원문은 공개 저장소에 올리지 않는다.
 API 문서    https://www.genrank.com/api/v2/docs.md"""
-import datetime,json,os,re,sys,time,urllib.error,urllib.parse,urllib.request
+import datetime,http.client,json,os,re,sys,time,urllib.error,urllib.parse,urllib.request
 from pathlib import Path
 
 H=Path(__file__).resolve().parent
 BASE='https://www.genrank.com/api/v2'
 QUESTION='attractions-families-ko'  # 「가족이 가기 좋은 명소는?」
 DATA=H/'data/genrank.json'
+STATUS=H/'data/status.json'          # 마지막으로 새 자료를 확인한 날과 그 결과
 RAW=H/'자료/genrank'                # 원문 보관(.gitignore)
 ALSO=('travel-attractions-best-general','travel-attractions-best-general-2','travel-attractions-best-general-3','travel-attractions-best-general-4','beaches-families-ko')  # 국내 관광 명소, 비 오는 날 실내, 야경, 데이트, 가족 해변
 WORDS=('유모차','유아차','휠체어','계단','턱','경사')
@@ -36,11 +37,20 @@ def get(path,key,**query):
         try:
             with urllib.request.urlopen(request,timeout=30) as f:return json.load(f)
         except urllib.error.HTTPError as e:
-            if e.code in(429,503) and n<3:time.sleep(min(60,int(e.headers.get('Retry-After') or 0) or 5*2**n));continue
+            if e.code in(429,503) and n<3:w=e.headers.get('Retry-After') or '';time.sleep(min(60,int(w) if w.isdigit() and int(w) else 5*2**n));continue
             raise SystemExit(f'GenRank API가 {e.code}로 답했습니다: {path}. 저장해 둔 {DATA.name}을 그대로 둡니다.')
-        except (urllib.error.URLError,TimeoutError):
+        except (OSError,http.client.HTTPException,ValueError):  # 끊김, 시간 초과, 받다 만 답, JSON이 아닌 답
             if n<3:time.sleep(2**n);continue
             raise SystemExit(f'GenRank에 연결하지 못했습니다: {path}. 저장해 둔 {DATA.name}을 그대로 둡니다.')
+
+def note(ok,why=''):
+    """새 자료를 받았는지 적어 둔다. 실패했으면 만들기.py가 화면에 알린다."""
+    was=status()
+    if not ok or was and not was['ok']:print('python 만들기.py로 화면을 다시 만들어야 새 자료 알림이 바뀝니다.')
+    STATUS.write_text(json.dumps({'at':str(datetime.date.today()),'ok':ok,'why':why},ensure_ascii=False),encoding='utf8')
+
+def status():
+    return json.loads(STATUS.read_text(encoding='utf8')) if STATUS.exists() else None
 
 def label(model_id):
     return next((name for head,name in AI.items() if model_id.startswith(head)),model_id)
@@ -54,14 +64,19 @@ def summarize(d):
         for e in r['entities']:
             x=places.setdefault(e['name'],{'slug':e['slug'],'ai':{}})['ai'];a=label(r['model_id']);x[a]=min(e['rank'],x.get(a,999))
     text={label(r['model_id']):r['response_text'] for r in ok}
+    # 낱말이 어느 장소를 두고 한 말인지: 쉼표나 마침표로 끊은 한 토막 안에 장소 이름이 함께 있을 때만 그 장소 이야기로 본다
+    part=[(a,c) for a,t in text.items() for c in re.split(r'[,.\n]',t)]
+    about={w:{n:sorted({a for a,c in part if w in c and n in c}) for n in places if any(w in c and n in c for _,c in part)} for w in WORDS}
     return {'source':'GenRank.com','endpoint':f'{BASE}/questions/{QUESTION}/results?language=ko','page':f'https://www.genrank.com/ko-kr/q/{QUESTION}','question':d['question']['text'],'week_start':d['week_start'],'measured_at':d['meta']['measured_at'],'fetched_at':d['meta']['generated_at'],
-        'answers':sorted(text),'words':{w:{a:t.count(w) for a,t in text.items() if w in t} for w in WORDS},'places':dict(sorted(places.items()))}
+        'answers':sorted(text),'words':{w:{a:t.count(w) for a,t in text.items() if w in t} for w in WORDS},'about':about,'places':dict(sorted(places.items()))}
 
 def week(slug,start,key):
     """한 질문의 한 주 답. 받아 둔 것이 있으면 그것을 쓰고, 없으면 받아서 저장한다."""
     f=RAW/slug/f'{start}.json'
     if f.exists():return json.loads(f.read_text(encoding='utf8'))
-    d=get(f'/questions/{slug}/results',key,week=start);f.parent.mkdir(parents=True,exist_ok=True);f.write_text(json.dumps(d,ensure_ascii=False),encoding='utf8');time.sleep(6.2);return d  # 1분에 10번까지
+    d=get(f'/questions/{slug}/results',key,week=start)
+    if not answered(d):raise SystemExit(f'{slug}의 {start} 답이 비어 있어 바꾸지 않았습니다.')  # 빈 답은 저장하지 않는다. 다음에 다시 받는다
+    f.parent.mkdir(parents=True,exist_ok=True);f.write_text(json.dumps(d,ensure_ascii=False),encoding='utf8');time.sleep(6.2);return d  # 1분에 10번까지
 
 answered=lambda d:[r for r in d['responses'] if r['status']=='ok' and r.get('response_text')]
 def before(start,n):
@@ -91,7 +106,9 @@ def seen(data,name):
 def main():
     key=os.environ.get('GENRANK_API_KEY')
     if not key:raise SystemExit('GENRANK_API_KEY가 없습니다. https://www.genrank.com/api-key 에서 받아 환경 변수로 넣어 주세요.')
-    old=load() if DATA.exists() else None;latest=max(r['week_start'] for r in get('/runs',key)['runs'] if r['status']=='completed' and r['scope']=='national')
+    old=load() if DATA.exists() else None;done=[r['week_start'] for r in get('/runs',key)['runs'] if r['status']=='completed' and r['scope']=='national']
+    if not done:raise SystemExit('끝난 측정이 없다는 답을 받아 바꾸지 않았습니다.')
+    latest=max(done)
     if old and old['week_start']==latest and 'talk' in old:print(f'{latest} 측정이 가장 새 주입니다. 저장해 둔 것을 씁니다.');return
     new=summarize(week(QUESTION,latest,key));new['history']=history(latest,key);new['talk']=talk(latest,key)
     named=lambda x:{k for k,v in x['places'].items() if v['ai']}
@@ -103,4 +120,8 @@ def main():
     print('아직 살펴보지 않은 이름:',', '.join(n for n in sorted(named(new)) if squash(n) not in known) or '없음')
     DATA.parent.mkdir(exist_ok=True);t=DATA.with_suffix('.tmp');t.write_text(json.dumps(new,ensure_ascii=False,indent=1),encoding='utf8');t.replace(DATA);print('data/genrank.json을 바꿨습니다. python 만들기.py로 화면을 다시 만드세요.')
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    try:main();note(True)
+    except (SystemExit,Exception) as e:
+        if os.environ.get('GENRANK_API_KEY'):note(False,str(e))  # 키를 안 넣은 것은 실패로 적지 않는다
+        raise

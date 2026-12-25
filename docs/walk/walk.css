@@ -90,3 +90,10 @@ body.flat #view{background:#dfe9cf}body.flat #stage{top:var(--ft,0);bottom:var(-
 @media(min-width:900px){#pick{max-width:960px}#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}#near,#q{max-width:520px}}
 #rheard{margin-top:12px;padding:10px 14px;border-radius:14px;background:#eef3f0;font-size:.9375rem;line-height:1.45}#rheard[hidden]{display:none}#rheard b{display:block;color:#0a5c42}
 body.try #report{display:none}
+#list i{font-style:normal;white-space:nowrap}
+.duo{display:grid;grid-template-columns:1.7fr 1fr;gap:8px;align-items:stretch}.duo>*{margin:0!important}.duo .two{display:grid}.duo .two>*{height:100%}#first+.duo{margin-top:8px}
+#list em.car{background:#e3e9ec;color:#2f3f47}#tagnote{margin:14px 0 0}
+@media(max-width:300px){.duo{grid-template-columns:1fr}}
+#pick .one{display:block;margin-top:8px}
+.duo.one{grid-template-columns:1fr}.duo.one .two{grid-template-columns:1.35fr 1fr}.duo.one .two>*{white-space:nowrap;padding:6px 4px;gap:4px}
+.go2{display:inline-flex;align-items:center;min-height:44px}

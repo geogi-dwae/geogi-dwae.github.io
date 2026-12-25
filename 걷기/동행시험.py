@@ -33,7 +33,7 @@ with sync_playwright() as p:
         def put(d,acc=8,jit=4,side=0):
             q=g.evaluate(LL,d)[0];la,lo=q['ll'];x,y=random.uniform(-jit,jit),random.uniform(-jit,jit);v=q['d'];m=(v[0]**2+v[1]**2)**.5 or 1;x+=-v[1]/m*side;y+=v[0]/m*side
             c.set_geolocation(dict(latitude=la+y/110950,longitude=lo+x/o[2],accuracy=acc));g.wait_for_function("n=>window.__n!==n||true",arg=0);g.wait_for_timeout(25)
-        st=any(e['k']=='t' for e in I['ev']);t(('끝까지 갈 수 없습니다' in T(g,'#rbig'))==(st and w=='w') and ('번 지나야' in T(g,'#rbig'))==(st and w=='s'),N+' 시작 결론 '+T(g,'#rbig'));t(bool(re.search('지도에는 .*계단이 없|피해 돌아가는',T(g,'#rbig')+T(g,'#rsub')))==(not st),N+' 시작 설명')
+        st=any(e['k']=='t' for e in I['ev']);t(('계단 앞까지만 안내' in T(g,'#rbig'))==(st and w=='w') and ('번 지나야' in T(g,'#rbig'))==(st and w=='s'),N+' 시작 결론 '+T(g,'#rbig'));t(bool(re.search('지도에는 .*계단이 없|피해 돌아가는',T(g,'#rbig')+T(g,'#rsub')))==(not st),N+' 시작 설명')
         R,Q=g.evaluate(EACH);ok+=R-len(Q);bad+=[N+' '+x for x in Q[:6]]
         t(g.locator('#first').is_visible()==(w=='w' and (any(e['k'] in('t','up','kb') for e in I['ev']) or bool(g.evaluate('__W.hill')))),N+' 먼저 전화');put(0);g.click('#start');g.wait_for_function("!/찾고/.test(document.querySelector('#big').textContent)");d=0;log=[];pr=0;back=0
         while True:

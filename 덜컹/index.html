@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0a5c42">
+<title>덜컹한 자리 남기기 | 나들이 길동무</title><meta name="description" content="유모차나 휠체어에 휴대폰을 달고 다니면 덜컹한 자리가 남습니다. 다음에 가까이 가면 미리 말로 알려 드리고, 함께 가는 사람에게 링크로 보낼 수 있습니다."><link rel="stylesheet" href="bump.css"></head>
+<body>
+<header class="bar0"><a class="logo" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0a5c42"/><path d="M4 23h24" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M11 23c0-7 10-5 10-12" fill="none" stroke="#ffd338" stroke-width="3" stroke-linecap="round" stroke-dasharray=".1 4.6"/><circle cx="21" cy="8.5" r="3" fill="#ffd338"/><circle cx="10" cy="12.5" r="3" fill="#fff"/></svg>나들이 길동무</a><div class="who" role="group" aria-label="누구와 가나요"><button type="button" data-w="s">유모차</button><button type="button" data-w="w">휠체어</button></div></header>
+<main>
+  <div class="scene" id="scene"><canvas id="cv" aria-hidden="true"></canvas><p id="cap" hidden></p></div>
+  <section id="home">
+    <h1>다니기만 하면<br>덜컹한 자리가 남습니다</h1>
+    <p class="lead">지도에 없는 턱과 돌길을 <span data-w="s">유모차</span><span data-w="w" hidden>휠체어</span>에 단 휴대폰이 느낍니다. 다음에 가까이 가면 미리 말로 알려 드립니다.</p>
+    <p class="note" id="msg" role="status" hidden></p>
+    <button type="button" class="main" id="start">덜컹한 자리 남기기 시작</button>
+    <button type="button" class="sub" id="demo">먼저 예로 보기</button>
+    <section id="got" hidden><h2 id="goth"></h2><p>받은 자리를 저장해 두면, 가까이 갔을 때 미리 알려 드립니다.</p><button type="button" class="main" id="take">이 휴대폰에 저장</button></section>
+    <section id="mine" hidden><h2 id="mineh"></h2><ul class="spots" id="mlist"></ul><button type="button" class="sub" id="send">함께 가는 사람에게 보내기</button><button type="button" class="quiet" id="wipe">모두 지우기</button></section>
+    <h2>이렇게 달아 주세요</h2>
+    <ol class="how"><li><b>단단히 고정합니다</b><span data-w="s">휴대폰 거치대나 손잡이 가방에 넣고, 흔들거리지 않게 조여 주세요.</span><span data-w="w" hidden>팔걸이나 틀에 단 거치대, 몸에 붙는 가방에 넣고, 흔들거리지 않게 조여 주세요.</span></li><li><b>화면을 켜 둡니다</b><span>화면이 꺼지면 기록도 멈춥니다. 켜져 있도록 잡아 두지만, 잠금 단추는 누르지 말아 주세요.</span></li><li><b>평소처럼 다닙니다</b><span>덜컹할 때마다 휴대폰이 시각과 위치를 남깁니다. 누를 것은 없습니다.</span></li></ol>
+    <details><summary>무엇을 재고, 무엇은 모르나요?</summary><ul class="know"><li>휴대폰이 느낀 흔들림으로 고릅니다. 턱의 높이를 잰 것은 아닙니다.</li><li>평소 떨림보다 네 배 넘게 흔들린 때만 남깁니다. 낮은 턱은 빠질 수 있고, 턱이 아닌 것이 남을 수 있습니다. 마친 뒤에 직접 지울 수 있습니다.</li><li>휴대폰 위치로 자리를 찾으므로 몇 미터에서 십몇 미터까지 어긋날 수 있습니다.</li><li>지어낸 움직임으로 시험했습니다. 실제 유모차와 휠체어로는 아직 재 보지 못했습니다.</li><li>위치와 흔들림은 이 휴대폰 밖으로 나가지 않습니다. 걸은 길은 저장하지 않고 덜컹한 자리만 저장합니다.</li></ul></details>
+    <p class="src"><a href="../walk/" class="go2">31곳의 길 안내</a>에서도 저장한 자리를 미리 알려 드립니다.<br>출처: GenRank.com, © OpenStreetMap 기여자</p>
+  </section>
+  <section id="live" hidden>
+    <p class="note" id="lmsg" role="status" hidden></p>
+    <dl class="nums"><div><dt>덜컹한 자리</dt><dd id="n1">0</dd></div><div><dt>온 거리</dt><dd id="n2">0m</dd></div><div><dt>위치 오차</dt><dd id="n3">찾는 중</dd></div></dl>
+    <div class="map" id="lmap" hidden></div>
+    <p class="fine" id="tip">휴대폰을 달고 평소처럼 걸어 주세요. 처음 4초는 세지 않습니다.</p>
+    <button type="button" class="main stop" id="stop">그만 기록하기</button>
+  </section>
+  <section id="done" hidden>
+    <h1 id="dh"></h1><p class="lead" id="dl"></p>
+    <div class="map" id="dmap"></div>
+    <ul class="spots" id="dlist"></ul>
+    <button type="button" class="main" id="dsend">함께 가는 사람에게 보내기</button>
+    <label class="cut" id="cutl"><input type="checkbox" id="cut" checked> 출발하고 마친 곳에서 50m 안은 빼고 보내기</label>
+    <button type="button" class="sub" id="back">처음으로</button>
+  </section>
+</main>
+<div id="sr" role="status" class="sr"></div>
+<script src="sense.js"></script><script src="../walk/logic.js"></script><script src="bump.js"></script>
+</body></html>

@@ -1,4 +1,4 @@
-"""첫 화면의 ‘소리로 걸어 보기’, 전날 알림, 찾은 것과 바뀐 곳의 수를 시험한다. 실행: python 체험시험.py"""
+"""첫 화면의 ‘소리로 들어 보기’, 전날 알림, 찾은 것과 바뀐 곳의 수를 시험한다. 실행: python 체험시험.py"""
 import json,os,sys,urllib.parse
 from playwright.sync_api import sync_playwright
 import genrank_api
@@ -18,6 +18,7 @@ with sync_playwright() as p:
         t(c.evaluate('document.documentElement.scrollWidth-innerWidth')<=0,n+' 넘침')
         t(f"{D['talk']['answers']}편 중 {D['talk']['words']['계단']}편" in c.inner_text('#news'),n+' 답 수');t(c.locator('.claim li').count()==3 and c.locator('#news a[href*="genrank.com/ko-kr/q/"]').count()>=7,n+' 맞춰 본 곳과 링크')
         new=c.locator('#week .chg').first.locator('li').count()+c.locator('#week details .chg li').count();t(f'새로 나온 {new}곳' in c.inner_text('#week'),n+' 새로 나온 곳 수')
+        t(c.locator('.tgo a').get_attribute('href')=='walk/' and c.locator('.tgo a').bounding_box()['height']>=44,n+' 길 안내 받기 단추')
         for who in('s','w'):
             c.click(f'.who [data-w={who}]');c.evaluate('SAID.length=0');t(c.evaluate("(document.querySelector('#try').click(),getComputedStyle(document.querySelector('.tryx')).display)")!='none',n+' 여는 동안 닫기');c.wait_for_selector('.trybox.on',timeout=30000);t(c.locator('.tryx').is_hidden(),n+' 열린 뒤 닫기 숨김')
             c.wait_for_function("(w)=>SAID.some(t=>w==='s'?t.includes('유모차를 들어야'):t.includes('계단 앞에서 멈추세요'))",arg=who,timeout=40000);S=c.evaluate('SAID')
@@ -29,5 +30,5 @@ with sync_playwright() as p:
         c.fill('#day',c.evaluate("document.querySelector('#day').min"));c.click('#ics');t('이미 지났습니다' in c.inner_text('#daymsg'),n+' 오늘 가는 날');c.fill('#day','2031-03-01')
         with c.expect_download() as d:c.click('#ics')
         s=open(d.value.path(),encoding='utf8',newline='').read();u=s.replace('\r\n ','');t('DTSTART:20310228T100000' in s and 'TRIGGER:PT0M' in s and '064-710-7911' in u and all(len(l.encode())<=75 for l in s.split('\r\n')),n+' 달력 파일')
-        t('8주 가운데' in c.inner_text('#said') and c.locator('#said a[href*="/ko-kr/e/"]').count()==1,n+' 나온 주와 링크');t(not er,f'{n} 오류 {er}');b.close()
+        t(('이야기는 없었습니다' in c.inner_text('#ai h3') or '흙길이라는 말은' in c.inner_text('#ai h3')) and c.evaluate("document.querySelector('#ai').compareDocumentPosition(document.querySelector('#prep'))")==4,n+' AI 답이 결론 바로 아래');t('8주 가운데' in c.inner_text('#said') and c.locator('#said a[href*="/ko-kr/e/"]').count()==1,n+' 나온 주와 링크');t(not er,f'{n} 오류 {er}');b.close()
 print('체험 통과',ok,'실패',bad);sys.exit(bool(bad))
