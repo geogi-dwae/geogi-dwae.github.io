@@ -22,7 +22,7 @@ with sync_playwright() as p:
     g.mouse.click(r['x']+100*k,y);g.wait_for_timeout(100);g.mouse.move(r['x']+100*k,y);g.mouse.down();g.mouse.move(r['x']+101*k,y+60,steps=4);g.mouse.up();t(abs(g.evaluate(X)-x)<2,'톡 치거나 세로로 넘길 때는 가만히')
     g.click('.tabs button:nth-child(3)');t('자작나무숲' in g.locator('.sign').inner_text() and '완만' in g.locator('#said').text_content() and not g.locator('.mode:visible').count() and '나무계단' in g.locator('.steps').inner_text() and '산림 도로' in g.locator('.verdict h2').inner_text(),'대표 바꾸기');g.click('.tabs button:nth-child(2)');t('수원 화성' in g.locator('.sign').inner_text() and g.locator('.steps button').count()==2 and '입구부터 전화 확인' in g.locator('.badge:visible').inner_text(),'대표 되돌리기');t('undefined' not in g.locator('body').inner_text(),'undefined')
     g.click('.steps button:nth-child(2)');DONE="document.querySelector('#push').textContent=='처음부터 다시 보기'";g.wait_for_function(DONE);t(abs(g.evaluate(X)-134)<2,f'수원 화성 멈춤 {g.evaluate(X)}');t('입구 앞 턱과 안쪽 길을 전화로 확인해야 합니다' in g.locator('.verdict h2').inner_text(),'수원 화성 결론')
-    r=g.locator('#road').bounding_box();y=r['y']+r['height']*.6
+    g.locator('#road').scroll_into_view_if_needed();g.wait_for_timeout(200);r=g.locator('#road').bounding_box();y=r['y']+r['height']*.6
     g.mouse.move(r['x']+130*k,y);g.mouse.down();g.mouse.move(r['x']+70*k,y,steps=6);g.wait_for_timeout(200);t(abs(g.evaluate(X)-74)<5,f'손가락 뒤로 {g.evaluate(X)}')
     g.mouse.move(r['x']+100*k,y,steps=4);g.wait_for_timeout(200);t(abs(g.evaluate(X)-104)<5,f'손가락 앞으로 {g.evaluate(X)}');g.mouse.up();g.wait_for_timeout(300);t(abs(g.evaluate(X)-104)<5,'손 떼면 그 자리')
     g.focus('#road');g.keyboard.press('ArrowRight');g.wait_for_timeout(400);t(g.evaluate(X)>125,'화살표 키');t(g.locator('#more').get_attribute('href').endswith(urllib.parse.quote('수원-화성')+'/#s'),'자세히 링크')
@@ -81,7 +81,7 @@ with sync_playwright() as p:
     if eng=='chromium':
         m=b.new_context(viewport={'width':W,'height':800},has_touch=True,is_mobile=True,device_scale_factor=2).new_page();d=m.context.new_cdp_session(m)
         for u2 in (U,U+'p/'+urllib.parse.quote('서울식물원')+'/',U+'p/'+urllib.parse.quote('한국민속촌')+'/'):
-            m.goto(u2);m.wait_for_selector('.stage.on,.stage:not(.d3)');m.wait_for_timeout(700);h=m.evaluate(X);r=m.locator('#road').bounding_box();k=min(520,r['width'])/360;x0,y0=r['x']+40*k,r['y']+r['height']*.6;P=lambda x,y:[{'x':x,'y':y,'id':1}]
+            m.goto(u2);m.wait_for_selector('.stage.on,.stage:not(.d3)');m.wait_for_timeout(700);m.locator('#road').scroll_into_view_if_needed();m.wait_for_timeout(300);h=m.evaluate(X);r=m.locator('#road').bounding_box();k=min(520,r['width'])/360;x0,y0=r['x']+40*k,r['y']+r['height']*.6;P=lambda x,y:[{'x':x,'y':y,'id':1}]
             d.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':P(x0,y0)})
             for z in range(1,16):d.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':P(x0+z*8*k,y0+(z%2))});m.wait_for_timeout(16)
             m.wait_for_timeout(150);x=m.evaluate(X);t(105<x-h<135 or abs(x-134)<2 and h<100,f'터치로 120만큼 끌기 {h} {x}');d.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]});m.wait_for_timeout(200);t(abs(m.evaluate(X)-x)<3,'터치를 떼면 그 자리')

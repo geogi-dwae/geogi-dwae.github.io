@@ -92,7 +92,7 @@ function tell(W,D,ev,s,d,acc,dir=1,side=1e9,both=!dir){/* 방향이 확실하지
 /* 소리로 할 짧은 말. 자세한 것은 화면에 두고, 카드를 누르면 다 읽어 준다 */
 function aloud(m,x,dir,both,blur){const e=m.e;if(m.c==='off')return m.big+'. '+m.sub.split('. ')[0].replace(/\.$/,'')+'.';if(m.end)return m.big+'. '+(m.hot||'')+(m.id==='back'?'':m.id==='end'&&m.gap?'계단이 있는지 전화로 물어보세요.':'문턱과 안쪽은 직원에게 물어보세요.');if(!e)return'';
   const d=near(e.a-x),on=e.a-x<=(e.k==='t'?1:4)||e.k==='kb'&&!!m.on,pre=blur?'근처':both?`${Math.max(5,d)}m 안`:d?`${d}m 앞`:'바로 앞',w=who==='w',len=e.b-Math.max(x,e.a),go=len>=20?` ${near(len)}m쯤 이어집니다.`:'';
-  return e.k==='t'?w?on&&!blur?'멈추세요. 바로 계단입니다.':d&&!blur&&!both?`${pre}에서 멈추세요. 계단입니다.`:`멈추세요. ${pre}에 계단이 있습니다.`:(on&&!blur?'지금 계단입니다.':`${pre}에 계단이 있습니다.`)+' 유모차를 들어야 합니다.':
+  return e.k==='t'?w?on&&!blur?'멈추세요. 바로 계단입니다.':d&&!blur&&!both?`${pre}에 계단이 있습니다. 계단 앞에서 멈추세요.`:`멈추세요. ${pre}에 계단이 있습니다.`:(on&&!blur?'지금 계단입니다.':`${pre}에 계단이 있습니다.`)+' 유모차를 들어야 합니다.':
     e.k==='st'?`${on&&!blur?'':pre+', '}${e.sd?LR(e.sd):'길 옆'}에 계단이 있습니다.`:e.k==='kb'?`${on&&!blur?e.a-x>3?'바로 앞':'여기':pre}에 턱이 있습니다.${w?' 멈춰서 높이를 보세요.':''}`:e.k==='pin'?`${on?'여기':pre}, 지난번에 저장한 ${e.v}입니다.`:
     (on&&!blur?'지금 ':`${pre}부터 `)+(e.k==='up'?steep(e):NAME[e.k])+'입니다.'+(e.k==='up'&&w?' 혼자서는 힘들 수 있습니다.':go)}
 if(typeof module==='object')module.exports={route,verdict,track,tell};else window.동행={heading,track,route,tell,verdict,toXY,toLL};

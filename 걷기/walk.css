@@ -89,3 +89,4 @@ body.flat #view{background:#dfe9cf}body.flat #stage{top:var(--ft,0);bottom:var(-
 @media(max-width:350px) and (max-height:640px){.ready #sheet{max-height:73vh;max-height:73dvh}.foot .main{min-height:48px}.foot .two>*{min-height:44px;font-size:.9375rem}#rcard h2,#rbig{font-size:1.0625rem}}
 @media(min-width:900px){#pick{max-width:960px}#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}#near,#q{max-width:520px}}
 #rheard{margin-top:12px;padding:10px 14px;border-radius:14px;background:#eef3f0;font-size:.9375rem;line-height:1.45}#rheard[hidden]{display:none}#rheard b{display:block;color:#0a5c42}
+body.try #report{display:none}

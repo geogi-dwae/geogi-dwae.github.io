@@ -23,14 +23,14 @@ with sync_playwright() as p:
             for first in(None,good):
                 if first:g.locator(f'.heard [data-i="{first}"]:visible').first.click()
                 for k in[x.get_attribute('data-c') for x in g.locator('.heard [data-c]:visible').all()]:
-                    B=g.locator(f'.heard [data-c="{k}"]:visible');y0=g.evaluate('scrollY');B.click();s=h(g)
+                    B=g.locator(f'.heard [data-c="{k}"]:visible');B.scroll_into_view_if_needed();y0=B.bounding_box()['y'];B.click();s=h(g)
                     if k=='st' and g.locator('.heard [data-c=way]:visible').count():
                         W0=g.locator('.heard [data-c=way]:visible');W0.click();t('피해 가는 길이 있대요' in h(g) and '계단이 있고' in h(g) and badge(g)!='a',f'{N} 피해 가는 길 {h(g)}');W0.click();s=h(g)
                     if k=='help':t('도와준대요' in s,f'{N} {first} 도움 {s}')
                     else:
                         t(WORD[k] in s,f'{N} {first} {k} 결론 {s}');t(badge(g)!='a' and g.locator('#go').text_content()!='길찾기',f'{N} {first} {k} 초록');t(g.locator('.steps button[data-k=warn]').count()>0,f'{N} {k} 단계 칸')
                         t(not(k=='lift' and '엘리베이터 있음' in g.locator('.stage .chips').inner_text()),N+' 멈춘 엘리베이터를 있다고 함')
-                    t(g.locator('#now:visible').count()==1,f'{N} {k} 바뀐 결론 띠');t(abs(g.evaluate('scrollY')-y0)<500 or y0==0,f'{N} {k} 화면이 튐');B.click()
+                    t(g.locator('#now:visible').count()==1,f'{N} {k} 바뀐 결론 띠');y1=B.bounding_box()['y'];t(abs(y1-y0)<60,f'{N} {first} {k} 누른 단추가 밀림 {y1-y0:.0f}');B.click()
                 if first:g.locator(f'.heard [data-i="{first}"]:visible').first.click()
             t(h(g)==h0,N+' 지우면 처음으로')
             for k,word in(('na','받지 않'),('dk','직원도 모')):

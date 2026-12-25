@@ -56,7 +56,7 @@ with sync_playwright() as p:
                 for k,nm in want:
                     v=st[k];t(any(nm in c and c.endswith('있음') for c in ch)==(v=='y' and (N,k) not in CLASH),f"{N}{w} 시설표시 {nm} {ch}");row=[r for r in tb if r.startswith(nm)];t(len(row)==1 and dict(y='있음',x='‘없음’으로',n='정보 없음')[v] in row[0],f"{N}{w} 표 {nm} {row}")
                 e=[r for r in ch if '엘리베이터' in r];t(not e or e[0].endswith('있음')==(st[2]=='y'),f"{N} 엘리베이터 {e}");t(not(st[2]=='y' and not e and N not in('전주한옥마을','세미원')),N+' 엘리베이터 빠짐')
-                for k,nm in((0,'입구까지 가는 길'),(1,'출입문')):t(any(r.startswith(nm) and (st[k]=='y' and '없음' not in r.replace('턱 없음','').replace('턱 정보 없음','') or st[k]!='y' and dict(x='‘없음’으로',n='정보 없음')[st[k]] in r) for r in tb),f"{N} 표 {nm}")
+                for k,nm in((0,'입구까지 가는 길'),(1,'출입문')):t(any(r.startswith(nm) and (N=='비자림' and k==0 and '입구 앞은 정보 없음, 숲 오솔길은 흙길' in r or st[k]=='y' and '없음' not in r.replace('턱 없음','').replace('턱 정보 없음','') or st[k]!='y' and dict(x='‘없음’으로',n='정보 없음')[st[k]] in r) for r in tb),f"{N} 표 {nm}")
             m=g.locator('.ask details:visible summary')
             t(not m.count() or m.first.evaluate('e=>e.parentNode.open'),N+' 함께 물을 것이 펼쳐짐')
             qs=' '.join(g.locator('.ask [data-q]:visible').all_inner_texts());t(('휠체어' if w=='s' else '유모차') not in qs,f"{N}{w} 질문에 다른 쪽 {qs}")

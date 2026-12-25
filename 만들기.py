@@ -1,9 +1,15 @@
-"""자료/places.json → docs/ (첫 화면 + 장소 58쪽). 실행: python 만들기.py  (필요: pip install fonttools)"""
+"""data/genrank.json(GenRank API 답) + 자료/places.json(관광공사 기록) → docs/ (첫 화면 + 장소 58쪽). 실행: python 만들기.py  (필요: pip install fonttools)"""
 import json,html,shutil,os,urllib.parse
+import genrank_api
 from pathlib import Path
 H=Path(__file__).resolve().parent;P=json.load(open(H/'자료/places.json',encoding='utf8'));S=Path(os.environ.get('OUT') or H/'docs')
 E=html.escape;BASE=os.environ.get('SITE_URL','').rstrip('/')  # 배포 주소를 정하면 공유 그림과 대표 주소를 넣는다
-WEEK='2026년 12월 20일';WD=WEEK[6:];Q='https://www.genrank.com/ko-kr/q/attractions-families-ko'
+GR=genrank_api.load();WEEK='{}년 {}월 {}일'.format(*map(int,GR['week_start'].split('-')));WD=WEEK[6:];Q=GR['page']  # AI 추천, 측정 주, 질문 주소는 GenRank API 답에서 온다
+for p in P:  # 누가 추천했는지는 API 답으로 정한다. places.json에는 추천한 이유를 한 줄로 줄인 말만 있다
+    g=genrank_api.find(GR,p['n']);why=dict(p['ai']);who=g['ai'] if g else {}
+    p['ai']=[[a,why.get(a,'')] for a in sorted(who,key=lambda a:(not why.get(a),list(why).index(a) if a in why else 9,who[a]))];p['gr']=g and g['slug'];p['at']=who
+assert not any(GR['words'][w] for w in('휠체어','계단','턱')) and list(GR['words']['유모차'])==['Gemini'],'새 주의 답에 계단이나 유모차 이야기가 달라졌습니다. 화면의 문장을 다시 읽어 주세요.'
+gr=lambda p:f'https://www.genrank.com/ko-kr/e/{urllib.parse.quote(p["gr"])}' if p.get('gr') else Q
 COS='https://access.visitkorea.or.kr/cos/detail.do?cotId='
 # ChatGPT가 출처로 단 관광공사 안내 세 건. 원문을 열어 확인한 내용만 적는다
 CITED=[('한국민속촌','f8dc2edb-615e-4dbc-ae1e-cdbcd7591187','문턱 있는 옛집에 경사로를 놓아 유모차나 휠체어로 드나들 수 있지만, 계단이 남은 구간과 경사가 심한 구간이 있다고 합니다.'),
@@ -228,7 +234,7 @@ def chips(p):
     return both(one)
 def fac(p):
     say=dict(y='있음',x='시설표에 ‘없음’으로 나옴',n='정보 없음')
-    o=f'<li><b>입구까지 가는 길</b><span class="{p["st"][0]}">{p["way"] if p["st"][0]=="y" else say[p["st"][0]]}</span></li><li><b>출입문</b><span class="{p["st"][1]}">{(p["door"] if p["door"]!="있음" else "있음(턱 정보 없음)") if p["st"][1]=="y" else say[p["st"][1]]}</span></li>'
+    o=f'<li><b>입구까지 가는 길</b><span class="{p["st"][0]}">{("입구 앞은 정보 없음, 숲 오솔길은 흙길" if p["way"].startswith("흙") else p["way"]) if p["st"][0]=="y" else say[p["st"][0]]}</span></li><li><b>출입문</b><span class="{p["st"][1]}">{(p["door"] if p["door"]!="있음" else "있음(턱 정보 없음)") if p["st"][1]=="y" else say[p["st"][1]]}</span></li>'
     return o+both(lambda w:''.join(f'<li data-w="{w}"{hid(w)}><b>{n}</b><span class="{p["st"][i]}">{say[p["st"][i]]}{", "+E(p["x"][k]) if p["st"][i]=="y" and p["x"].get(k) else ""}</span></li>' for n,i,k in rows(p,w)))+f'<li><b>내부 이동</b><span class="n">{"정보 없음" if api(p) else "조사된 정보 없음(시설표에 ‘미조사’)"}</span></li>'
 def short(p,w):
     if road(p,w)=='door' and p['st'][0]=='x':return '입구까지 가는 길이 ‘없음’으로 나옴'
@@ -248,12 +254,64 @@ def far(p):
 def item(p,pre,i=0):
     r=p['r'].replace(' ','')
     return f'<li data-s="{grp(p,"s")}" data-v="{grp(p,"w")}" data-n="{i}" data-f="{''.join('n' if (p['n'],k) in CLASH else c for k,c in enumerate(p['st'])) if p['c'] else 'n'*8}" data-r="{E(p['r'].split()[0])}" data-i="{E(pid(p))}" data-k="{E("|".join([p["n"].replace(" ",""),r,p["r"].split()[0]+p["n"].replace(" ",""),p["r"].split()[-1].rstrip("시군구")+p["n"].replace(" ",""),*ALSO.get(SHAPE[p["n"].replace(" ","")],[]),*ALSO.get(p["n"],[])]).lower())}"><a href="{pre}{url(p["n"])}/">{thumb(p,"" if pre=="p/" else "../../")}<b>{E(p["n"])}</b><small>{E(p["r"])}</small>'+both(lambda w:f'<small class="tag" data-w="{w}" data-k="{grp(p,w)}"{hid(w)}>{BADGE[grp(p,w)]}</small><small class="st" data-w="{w}"{hid(w)}>{short(p,w)}</small><small class="has" data-w="{w}"{hid(w)}>{hasl(p,w)}</small>')+(f'<small class="far">{far(p)}</small>' if far(p) else '')+'</a></li>'
+# AI가 유모차로 좋다고 한 말과 관광공사 기록. 말은 받은 답(자료/genrank)에 그대로 있어야 한다: check_claims
+CLAIMS=[('비자림','2026-12-20','Gemini','유모차나 부모님과 함께 걷기 좋은 평지 숲길','숲 오솔길은 턱이 없지만, 포장하지 않은 흙길','흙길','b'),
+        ('전주한옥마을','2026-12-13','Gemini','유모차나 어르신들이 걷기에도 비교적 부담이 적고','돌을 깐 일부 길을 빼면 다니기 수월하지만, 오목대는 계단','오목대 계단','b'),
+        ('서울식물원','2026-12-13','구글 AI 개요','유모차/휠체어 접근성 우수','대부분 턱이 없고 포장이 잘되어 있음','안내와 같음','a')]
+def check_claims():
+    for n,w,a,t,*_ in CLAIMS:
+        f=H/'자료/genrank'/genrank_api.QUESTION/f'{w}.json'
+        if f.exists():assert any(genrank_api.label(r['model_id'])==a and t in ' '.join((r.get('response_text') or '').split()) for r in json.loads(f.read_text(encoding='utf8'))['responses']),(n,t)
+MD=lambda w:'{}월 {}일'.format(*map(int,w.split('-')[1:]))
+def weeks(p):  # 최근 8주 가운데 몇 주 나왔나
+    if not p['ai']:return ''
+    v=genrank_api.seen(GR,p['n']);k=sum(v)
+    return ' 앞선 7주 동안은 나오지 않다가 이번 주에 나왔습니다.' if k==1 else ' 최근 8주 내내 추천에 나왔습니다.' if k==8 else f' 최근 8주 가운데 {k}주 동안 추천에 나왔습니다.'
+def news():  # 우리가 찾은 것: AI 답에서 센 수와 지도에서 잰 길, AI의 말과 공식 기록
+    check_claims();t=GR['talk'];c=t['words'];CL=[x for x in CLAIMS if t['from']<=x[1]<=t['to']];more=sum(x[-1]!='a' for x in CL);KN=('','한','두','세','네')
+    M=[m for m in map(mapd,P) if m];road_=sum(m['i']['sf']['car']>=10 for m in M)
+    read=t['to']=='2026-12-20'  # 원문을 하나씩 읽어 확인한 기간. 새 주가 나오면 읽기 전까지 센 수만 말한다
+    say='국내 나들이를 물은 AI 답 가운데 가파른 계단이 있다고 알려 준 답입니다. 턱이 있다고 알려 준 답과 엘리베이터를 말한 답은 없었습니다.' if read else f'국내 나들이를 물은 AI 답 가운데 계단을 말한 답입니다. 턱은 {c["턱"]}편, 엘리베이터는 {c["엘리베이터"]}편이 말했습니다.'
+    li=''.join(f'<li><a href="p/{url(n)}/"><b>{E(n)}</b><span class="tag" data-k="{k}">{v}</span></a><dl><div><dt>{a}<br>{MD(w)}</dt><dd>‘{E(s)}’</dd></div><div><dt>관광공사<br>안내</dt><dd>{E(r)}</dd></div></dl></li>' for n,w,a,s,r,v,k in CL)
+    qs=', '.join(f'<a href="https://www.genrank.com/ko-kr/q/{k}" target="_blank" rel="noopener">{E(v)}</a>' for k,v in t['questions'].items())
+    return f'''<section class="news" id="news"><h2>AI에게 물으면 <br>계단 이야기는 거의 없습니다</h2><ul class="num"><li><b>{t["answers"]}편 중 {c["계단"]}편</b><p>{say} 유모차는 {c["유모차"]}편, 휠체어는 {c["휠체어"]}편이 말했습니다.</p></li><li><b>{len(M)}곳 중 {road_}곳</b><p>저희가 지도에서 길을 재 보니, 입구까지 가는 길에 인도 없이 찻길로 그려진 구간이 있는 곳입니다.</p></li></ul>
+'''+(f'''<h3>AI가 유모차로 다니기 좋다고 한 {KN[len(CL)]} 곳 가운데 {KN[more]} 곳은, 관광공사 안내에 미리 알아 둘 길이 더 있었습니다</h3><ul class="claim">{li}</ul>
+''' if more else '')+f'''<details class="from"><summary>어떻게 셌나요?</summary><p class="src">GenRank.com이 매주 AI에게 묻는 국내 나들이 질문 {len(t["questions"])}개의 답을 {MD(t["from"])} 측정부터 {MD(t["to"])} 측정까지 4주치 모아 셌습니다. 질문: {qs}. 길이나 시설을 따로 물은 질문은 아닙니다. {"계단을 알린 답은 낙산공원과 한양도성길 이야기였고, 순천과 부산은 단차가 적다고 한 답이 1편 있었습니다. 경사는 해변이나 산책로가 완만하다는 이야기에만 나왔습니다. " if read else ""}AI가 유모차로 좋다고 한 곳은 같은 기간 ‘{E(GR["question"])}’ 답에서 찾았고, 이 서비스에 있는 곳만 적었습니다. 찻길은 지도에서 길을 잰 {len(M)}곳에서 10m 넘게 이어지는 것만 셌고, 인도가 있는데 지도에 빠진 곳도 있을 수 있습니다.</p></details><p class="src grs">AI 답: 출처 <a href="{Q}" target="_blank" rel="noopener">GenRank.com</a>, {MD(t["from"])}부터 {MD(t["to"])}까지 측정</p></section>'''
+def changes():  # 이번 주에 바뀐 곳
+    new=sorted((p for p in P if p['ai'] and sum(genrank_api.seen(GR,p['n']))==1),key=lambda p:grp(p,'s'));gone=[p for p in P if not p['ai'] and genrank_api.seen(GR,p['n'])[-2]]
+    row=lambda ps:'<ul class="chg">'+''.join(f'<li><a href="p/{url(p["n"])}/">{E(p["n"])}'+''.join(f'<span class="tag" data-k="{grp(p,w)}" data-w="{w}"{hid(w)}>{BADGE[grp(p,w)]}</span>' for w in 'sw')+'</a></li>' for p in sorted(ps,key=lambda p:grp(p,'s')))+'</ul>'
+    return f'''<section class="week" id="week"><h2>이번 주 AI 추천에서 바뀐 곳</h2><p class="src">같은 질문을 해도 AI의 추천은 매주 바뀝니다. 이 서비스에 있는 {len(P)}곳을 앞선 7주와 견줬습니다.</p><h3>지난 7주 동안 없다가 새로 나온 {len(new)}곳</h3>{row(new[:5])}<details class="from"><summary>나머지 {len(new)-5}곳 보기</summary>{row(new[5:])}</details>'''+(f'<h3>지난주에 있다가 빠진 {len(gone)}곳</h3>{row(gone)}' if gone else '')+f'''<p class="src grs">출처 <a href="{Q}" target="_blank" rel="noopener">GenRank.com ‘{E(GR["question"])}’</a>, {WEEK} 측정</p></section>'''
+def tryit():  # 첫 화면에서 바로 들어 보는 길 안내. 남산케이블카의 실제 지도와 실제 안내 문장
+    m=mapd(next(p for p in P if p['n']=='남산케이블카'));pt=lambda a:[(a[i],-a[i+1]) for i in range(0,len(a),2)];d=lambda q:'M'+'L'.join(f'{x} {y}' for x,y in q);A_=[c for s in m['m'] for c in pt(s[1:])];xs=[x for x,_ in A_];ys=[y for _,y in A_];hh=max(ys)-min(ys);VH=round(hh/.53);VW=round(VH*375/230);Y0=round(min(ys)-VH*.34);X0=round((min(xs)+max(xs))/2-VW/2);u=VH/230
+    near=lambda q:any(X0-330<x<X0+VW+330 and Y0-90<y<Y0+VH+90 for x,y in q);way=[];o=f'<rect x="-1500" y="-1500" width="3000" height="3000" fill="#d9e8c6"/>'
+    for r in m['r']:
+        q=pt(r[2:])
+        if near(q):o+=f'<path d="{d(q)}" fill="none" stroke="#fffdf6" stroke-width="{max(8,r[1]*2.4)}" stroke-linejoin="round" stroke-linecap="round"/>'
+    for b in m['b']:
+        q=pt(b[1:])
+        if near(q):o+=f'<path d="{d(q)}Z" fill="#e2cda9" stroke="#cfb78f"/>'
+    L=0;S_=[]
+    for s in m['m']:
+        q=pt(s[1:]);way+=q if not way else q[1:];l=sum(((q[i][0]-q[i+1][0])**2+(q[i][1]-q[i+1][1])**2)**.5 for i in range(len(q)-1));S_.append((s[0],q,L,L+l));L+=l
+    o+=f'<path d="{d(way)}" fill="none" stroke="#14506a" stroke-width="13" stroke-linejoin="round" stroke-linecap="round"/>'
+    for k,q,_,_ in S_:o+=f'<path d="{d(q)}" fill="none" stroke="{"#c5360f" if k=="t" else "#ffc21f"}" stroke-width="8" stroke-linejoin="round"{" stroke-dasharray=\"4 3\"" if k=="t" else ""}/>'
+    st=[x for x in S_ if x[0]=='t'];lab=lambda x,y,t,c:f'<g transform="translate({x:.0f} {y:.0f}) scale({u:.2f})"><rect x="{-len(t)*6-7}" y="-11" width="{len(t)*12+14}" height="22" rx="6" fill="{c}"/><text text-anchor="middle" y="5" font-size="13" font-weight="800" fill="#fff">{t}</text></g>'
+    o+=lab(way[0][0]-4,way[0][1]+22,'주차장','#14201c')+lab(way[-1][0]-6,way[-1][1]-21,'입구','#0a5c42')+''.join(lab(sum(x for x,_ in q)/len(q)+34,sum(y for _,y in q)/len(q)+(4 if i==0 else -20),'계단','#c5360f') for i,(_,q,_,_) in enumerate(st))
+    a1,a2=st[0][2]/L*100,st[1][2]/L*100
+    fig=lambda w,end:f'<g class="dot {w}" data-w="{w}"{hid(w)} style="offset-path:path(\'{d(way)}\');--e:{end:.0f}%"><circle r="{13*u:.0f}" fill="#1b66e0" opacity=".25"/><circle r="{8*u:.0f}" fill="#1b66e0" stroke="#fff" stroke-width="3"/></g>'
+    say=lambda w,ts:f'<div class="cap {w}" data-w="{w}"{hid(w)}>'+''.join(f'<p>{t}</p>' for t in ts)+'</div>'
+    return f'''<section class="tryit" id="tryit"><div class="tm" aria-hidden="true">{say("s",["지금 찻길입니다. 50미터쯤 이어집니다.","30미터 앞에 계단이 있습니다. 유모차를 들어야 합니다.","바로 앞에 계단이 있습니다. 유모차를 들어야 합니다."])}{say("w",["안내를 시작합니다. 60미터 앞 계단까지만 안내합니다.","30미터 앞에 계단이 있습니다. 계단 앞에서 멈추세요.","멈추세요. 계단 앞입니다."])}<svg viewBox="{X0} {Y0} {VW} {VH}" preserveAspectRatio="xMidYMid meet">{o}{fig("s",a1)}{fig("w",a1-2)}</svg><small>© OpenStreetMap 기여자</small></div>
+<div class="tb"><h2>계단이 나오기 전에 <br>말로 알려 드립니다</h2><p>남산케이블카 주차장에서 입구까지, 실제 지도로 걸어 봅니다.</p><button type="button" id="try" class="js" data-p="{url("남산케이블카")}">소리로 걸어 보기</button><a href="walk/">도착하셨나요? {len(WALK)}곳 길 안내</a></div></section>'''
 def said(p):
-    src=f'<small><a href="{Q}" target="_blank" rel="noopener">{WEEK} 답 원문 (GenRank)</a></small>'
-    if not p['ai']:return f'{WD} 답에는 나오지 않았고, 최근 4주 답을 모아 매긴 GenRank 순위에서 10위 안에 든 곳입니다.<small><a href="{Q}" target="_blank" rel="noopener">순위 보기 (GenRank)</a></small>'
-    o=f'{E(p["ai"][0][0])}: {E(p["ai"][0][1])}.'
-    if len(p['ai'])>1:o+=' '+E(', '.join(a for a,_ in p['ai'][1:]))+'도 추천했습니다.'
-    return o+src
+    link=lambda u,t:f'<a href="{u}" target="_blank" rel="noopener">{t}</a>'
+    src=f'<small>{link(gr(p),E(p["n"])+" 순위 보기 (GenRank.com)")} {link(Q,"AI 답 원문 (GenRank.com)")}, {WEEK} 측정</small>'
+    was=''.join(f' {MD(w)} 답에서는 {a}가 ‘{E(t)}’라고 했습니다.' for n,w,a,t,*_ in CLAIMS if n==p['n'] and w!=GR['week_start'])
+    if not p['ai']:return f'{WD} 답에는 나오지 않았고, 최근 4주 답을 모아 매긴 GenRank 순위에서 10위 안에 든 곳입니다.{was}'+src
+    first=[a for a,t in p['ai'] if t];o=f'{E(p["ai"][0][0])}: {E(p["ai"][0][1])}.' if first else ''
+    rest_=[a for a,_ in p['ai'][1 if first else 0:]]
+    if rest_:o+=' '+E(', '.join(rest_))+('도 추천했습니다.' if first else '에서 추천했습니다.')
+    o+=was
+    return o.strip()+weeks(p)+src
 ai=lambda p:', '.join(a for a,_ in p['ai'])+' 추천' if p['ai'] else 'GenRank 순위 10위 안'
 cited=lambda p:next((x for x in CITED if x[0]==p['n']),None)
 who2=lambda p:'관광공사 글' if p['n'] in('한국민속촌','에코랜드 테마파크') else '관광공사 안내'  # 옮긴 글이 ChatGPT가 출처로 단 글에 있는 두 곳
@@ -275,7 +333,11 @@ unknown=lambda p:both(lambda w:f'<span data-w="{w}"{hid(w)}>{unk(p,w)}{", "+KEEP
 def ro(w):  # 받침에 맞춘 ‘로/으로’
     k=(ord(w[-1])-0xac00)%28 if '가'<=w[-1]<='힣' else 0;return w+('로' if k in(0,8) else '으로')
 MAPS=H/'자료/지도/화면';NEXT=json.load(open(H/'자료/지도/바로앞.json',encoding='utf8'));OSM='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 기여자</a>'
-def mapd(p):
+MAPD={}
+def mapd(p):  # 같은 지도를 여러 번 읽지 않는다
+    if p['n'] not in MAPD:MAPD[p['n']]=mapd_(p)
+    return MAPD[p['n']]
+def mapd_(p):
     f=MAPS/(slug(p['n'])+'.json');return json.load(open(f,encoding='utf8')) if f.exists() else None
 def mapnote(p):
     m=mapd(p);src=f'<small>지도: {OSM}.{"" if m and m["i"]["free"] and not m["i"]["st"] else " 여러 사람이 함께 그린 지도라 빠진 계단과 턱이 있을 수 있습니다."} 시설에서 정한 공식 길이 아니며, 그림 속 장소 모형은 실제보다 크게 그렸습니다.</small>'
@@ -342,8 +404,8 @@ def result(p,pre):
 <li id="p1"><h4>전화로 물어볼 것</h4><details id="askbox" open><summary>막힌 길이 없는지 전화로 확인하기</summary>{todo(p)}<button type="button" id="other" hidden>가까운 다른 곳 보기</button><div class="ask"><p class="src" id="askl">이렇게 물어보세요</p>{big}{mo}<div class="two">{tel}<button type="button" id="cq">질문 복사</button></div>{f'<p class="src">{E(p["tn"])} 번호입니다.</p>' if p.get('tn') else ''}</div>
 <details id="heardbox"><summary>통화했나요? 들은 답 남기기</summary><div class="heard"><p class="src">들은 답을 누르면 위쪽 결론에 바로 반영됩니다. 다시 누르면 취소됩니다.</p><div>{he}</div><div id="now" hidden><span></span><button type="button" aria-label="바뀐 결론 보기">보기</button></div>{both(then)}{both(cau)}<div class="missb"><p class="src">답을 못 들었나요?</p><div class="cau"><button type="button" data-t="na" aria-pressed="false">전화를 안 받아요</button><button type="button" data-t="dk" aria-pressed="false">직원도 모른대요</button></div><div id="miss" hidden><p></p><div class="two">{f'<a class="sub" href="tel:{p["tel"]}">다시 전화</a>' if p['tel'] else ''}<button type="button" id="misso">다른 곳 보기</button></div></div></div><label class="memo js">들은 말을 직접 적어 두기<textarea id="memo" rows="2" placeholder="예: 정문 왼쪽에 경사로 있음"></textarea></label></div></details></details></li>
 <li><h4>시설과 챙길 것</h4>{take}</li>
-<li><h4>가는 길</h4><p class="adr">{E(adr)}{"<br>배 타는 곳은 경기 가평에 있습니다." if p["n"]=="남이섬" else ""}</p><p class="src">{busline(p)}</p><div class="two"><a class="sub" href="{KAKAO(p)}" target="_blank" rel="noopener">카카오맵 열기</a><a class="sub" href="{NAVER(p)}" target="_blank" rel="noopener">네이버지도 열기</a></div></li>
-<li><h4>함께 가는 사람에게 알리기</h4><label id="withmemo" hidden><input type="checkbox" checked><span>적어 둔 말도 함께 보내기<i></i></span></label><button type="button" class="share" id="share">링크 보내기</button><p class="src" id="kept">답과 메모는 이 기기에만 저장됩니다. 링크에는 고른 답이 담기고, 적어 둔 말은 함께 보낼 때만 글에 들어갑니다.</p></li></ol></section>{walkgo(p,"../../")}</div><div class="ra">{evidence(p)}{f'<details class="facs"><summary>시설 정보 자세히 보기</summary><ul class="fac">{fac(p)}</ul></details>' if p['c'] else ''}<details class="facs"><summary>AI는 뭐라고 했나요?</summary><p id="said">{said(p)}</p></details></div><div class="rc">{alt}</div></section>'''
+<li><h4>가는 길</h4><p class="adr">{E(adr)}{"<br>배 타는 곳은 경기 가평에 있습니다." if p["n"]=="남이섬" else ""}</p><p class="src">{busline(p)}</p><div class="two"><a class="sub" href="{KAKAO(p)}" target="_blank" rel="noopener">카카오맵 열기</a><a class="sub" href="{NAVER(p)}" target="_blank" rel="noopener">네이버지도 열기</a></div><div class="remind js"><label for="day">가는 날을 고르고 달력에 넣으면, 전날 오전에 알려 드립니다</label><input type="date" id="day"><div class="two"><button type="button" id="gcal">구글 캘린더에 넣기</button><button type="button" id="ics">휴대폰 달력에 넣기</button></div><p class="src" id="daymsg" role="status">전화번호와 물어볼 말이 알림에 함께 담깁니다.</p></div></li>
+<li><h4>함께 가는 사람에게 알리기</h4><label id="withmemo" hidden><input type="checkbox" checked><span>적어 둔 말도 함께 보내기<i></i></span></label><button type="button" class="share" id="share">링크 보내기</button><p class="src" id="kept">답과 메모는 이 기기에만 저장됩니다. 링크에는 고른 답이 담기고, 적어 둔 말은 함께 보낼 때만 글에 들어갑니다.</p></li></ol></section>{walkgo(p,"../../")}</div><div class="ra">{evidence(p)}{f'<details class="facs"><summary>시설 정보 자세히 보기</summary><ul class="fac">{fac(p)}</ul></details>' if p['c'] else ''}<details class="facs" open><summary>AI는 뭐라고 했나요?</summary><p id="said">{said(p)}</p></details></div><div class="rc">{alt}</div></section>'''
 FIND='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L20.5 20.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>찾기</span>'
 MARK='<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0a5c42"/><path d="M4 23h24" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M11 23c0-7 10-5 10-12" fill="none" stroke="#ffd338" stroke-width="3" stroke-linecap="round" stroke-dasharray=".1 4.6"/><circle cx="21" cy="8.5" r="3" fill="#ffd338"/><circle cx="10" cy="12.5" r="3" fill="#fff"/></svg>'
 ICON='data:image/svg+xml,'+urllib.parse.quote('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#0a5c42"/><path d="M4 22h13" stroke="#fff" stroke-width="4"/><path d="M21 22h8" stroke="#ffd338" stroke-width="4" stroke-dasharray="3 2"/><circle cx="11" cy="15" r="4" fill="#ffd338"/></svg>')
@@ -370,11 +432,11 @@ for p in sorted(P,key=lambda p:p['r']):REG.setdefault(p['r'].split()[0],[]).appe
 REG=dict(sorted(REG.items(),key=lambda t:-len(t[1])))
 def listing(at,title,h,lead,ps,extra=''):  # 지역·질문마다 따로 열리는 쪽. 자바스크립트 없이 읽는다
     li=''.join(f'<li><a href="../../p/{url(p["n"])}/">{thumb(p,"../../")}<b>{E(p["n"])}</b><small>{E(p["r"])}</small>{"".join(f'<small class="tag" data-k="{grp(p,w)}">{V[w]}: {BADGE[grp(p,w)]}</small><small class="st">{short(p,w)}</small>' for w in "sw")}{(lambda f:f'<small class="has">있는 시설: {f}</small>' if f else '')(', '.join(dict.fromkeys(n for w in 'sw' for n,i,_ in rows(p,w) if p['st'][i]=='y' and (p['n'],i) not in CLASH)))}</a></li>' for p in sorted(ps,key=lambda p:(grp(p,'s'),-p['st'].count('y'))))
-    share=f'<link rel="canonical" href="{BASE}/{at}"><meta property="og:url" content="{BASE}/{at}"><meta property="og:image" content="{BASE}/og/{urllib.parse.quote("첫화면")}.png"><meta name="twitter:card" content="summary_large_image">' if BASE else ''
+    share=f'<link rel="canonical" href="{BASE}/{at}"><meta property="og:url" content="{BASE}/{at}"><meta property="og:image" content="{BASE}/og/{urllib.parse.quote(at.strip("/").replace("/","-"))}.png"><meta name="twitter:card" content="summary_large_image">' if BASE else ''
     regs=''.join(f'<a href="../../r/{urllib.parse.quote(k)}/">{k} {len(v)}</a>' for k,v in REG.items())
     d=S/at;d.mkdir(parents=True,exist_ok=True);(d/'index.html').write_text(f'''<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)} | 나들이 길동무</title><meta name="description" content="{E(lead)}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(lead)}"><meta property="og:type" content="website"><meta property="og:locale" content="ko_KR"><meta name="theme-color" content="#0a5c42">{share}<link rel="icon" href="{ICON}"><link rel="stylesheet" href="../../style.css"></head>
-<body><main><header class="top"><a class="logo" href="../../">{MARK}나들이 길동무</a><a class="seekl" href="../../?find">{FIND}</a></header><h1>{E(h)}</h1><p>{E(lead)}</p>{extra}<ul class="list two2">{li}</ul><nav class="regs" aria-label="지역별로 보기"><h3>지역별로 보기</h3>{regs}<a href="../../q/{QS}/">‘가족이 가기 좋은 명소’ 모두 보기</a></nav><footer><p>AI가 한 말: 출처 <a href="{Q}" target="_blank" rel="noopener">GenRank.com ‘가족이 가기 좋은 명소는?’</a>, {WEEK} 측정.</p><p>길과 시설: 한국관광공사 <a href="https://access.visitkorea.or.kr/ms/list.do" target="_blank" rel="noopener">열린관광 모두의 여행</a>, 2026년 12월 23일에 읽었습니다. 시설 정보는 공공데이터포털 <a href="{API}" target="_blank" rel="noopener">한국관광공사_무장애 여행 정보</a> API로 {READ}에 다시 확인했습니다.</p></footer></main></body></html>''',encoding='utf8')
+<body><main><header class="top"><a class="logo" href="../../">{MARK}나들이 길동무</a><a class="seekl" href="../../?find">{FIND}</a></header><h1>{E(h)}</h1><p>{E(lead)}</p>{extra or f'<p class="src grs">AI 추천: 출처 <a href="{Q}" target="_blank" rel="noopener">GenRank.com ‘{E(GR["question"])}’</a>, {WEEK} 측정</p>'}<ul class="list two2">{li}</ul><nav class="regs" aria-label="지역별로 보기"><h3>지역별로 보기</h3>{regs}<a href="../../q/{QS}/">‘가족이 가기 좋은 명소’ 모두 보기</a></nav><footer><p>AI가 한 말: 출처 <a href="{Q}" target="_blank" rel="noopener">GenRank.com ‘가족이 가기 좋은 명소는?’</a>, {WEEK} 측정.</p><p>길과 시설: 한국관광공사 <a href="https://access.visitkorea.or.kr/ms/list.do" target="_blank" rel="noopener">열린관광 모두의 여행</a>, 2026년 12월 23일에 읽었습니다. 시설 정보는 공공데이터포털 <a href="{API}" target="_blank" rel="noopener">한국관광공사_무장애 여행 정보</a> API로 {READ}에 다시 확인했습니다.</p></footer></main></body></html>''',encoding='utf8')
 def desc(p):  # 문장 단위로 150자까지
     o=f'{p["n"]}({p["r"]}): {head(p)}.'
     for t in (p['txt'] or '무엇을 전화로 물어볼지 정리했습니다.').split('. '):
@@ -385,7 +447,12 @@ def desc(p):  # 문장 단위로 150자까지
 def walkgo(p,root):  # 도착해서 걷기: 지도가 있는 곳만
     return f'<a class="walkgo" href="{root}walk/?p={url(p["n"])}"><small>도착하면</small><b>계단이 나오기 전에 말로 알려 드립니다</b><span>주차장이나 정류장에서 내려 켜 주세요. 턱과 가파른 길, 꺾이는 곳도 함께 알려 드립니다.</span><i>길 안내 열기</i></a>' if slug(p['n']) in WALK else '<p class="nowalk"><b>이곳은 걸을 때 쓰는 길 안내가 아직 없습니다.</b> 주차장이나 정류장에서 이어지는 길을 지도에서 확인하지 못했습니다.</p>'
 def main():
+    for nm in('Medium','ExtraBold'):
+        if not (H/f'글꼴/Pretendard-{nm}.ttf').exists():raise SystemExit(f'글꼴/Pretendard-{nm}.ttf가 없습니다. README의 ‘만드는 법’을 보고 넣은 뒤 다시 실행하세요. 아무것도 바꾸지 않았습니다.')
     import 걷기만들기;WALK.update((w['s'],w) for w in 걷기만들기.main());(S/'walk').mkdir(exist_ok=True);shutil.copy(H/'걷기/cover.jpg',S/'walk/cover.jpg')
+    if BASE:
+        f=S/'walk/index.html';t=f.read_text(encoding='utf8')
+        if 'og:image' not in t:f.write_text(t.replace('</head>',f'<link rel="canonical" href="{BASE}/walk/"><meta property="og:title" content="도착해서 걷기 | 나들이 길동무"><meta property="og:description" content="계단과 턱, 가파른 길이 나오기 전에 화면과 말로 알려 드립니다."><meta property="og:url" content="{BASE}/walk/"><meta property="og:image" content="{BASE}/og/walk.png"><meta name="twitter:card" content="summary_large_image"></head>',1),encoding='utf8')
     (S/'p').mkdir(parents=True,exist_ok=True)  # 지우지 않고 덮어쓴다
     for f in('style.css','app.js','places.js','scene.js','map.js','three.min.js'):shutil.copy(H/f,S/f)
     (S/'m').mkdir(exist_ok=True);(S/'t').mkdir(exist_ok=True)
@@ -399,13 +466,13 @@ def main():
     tabs='<div class="tabs" role="group" aria-label="예로 볼 곳">'+''.join(f'<button type="button" aria-pressed="{"true" if i==0 else "false"}">{t}</button>' for i,t in enumerate(('한국민속촌','수원 화성','자작나무숲')))+'</div>'
     fact=f'''<p class="fact"><span data-w="s">{WD} ChatGPT에게 ‘가족이 가기 좋은 명소’를 물었습니다. 참고했다고 밝힌 안내 3건에는 모두 유모차 이야기가 있지만, <b>답에는 한&nbsp;번도 나오지 않았습니다.</b></span><span data-w="w" hidden>{WD} ChatGPT가 한국민속촌을 추천하며 출처로 단 글에는 계단과 심한 경사가 나와 있습니다. <b>답에는 나오지 않았습니다.</b></span></p>'''
     nav='<nav class="regs" aria-label="지역별로 보기"><h3>지역별로 보기</h3>'+''.join(f'<a href="r/{urllib.parse.quote(k)}/">{k} {len(v)}</a>' for k,v in REG.items())+f'<a href="q/{QS}/">‘가족이 가기 좋은 명소’ 모두 보기</a></nav>'
-    m=f'''<div class="home"><div class="hero"><h1><span data-w="s">유모차로</span><span data-w="w" hidden>휠체어로</span> 가도 괜찮을까?</h1><p class="lead"><span data-w="s">계단과 흙길, 수유실까지 떠나기 전에 미리 알려 드립니다.</span><span data-w="w" hidden>계단과 가파른 길, 화장실까지 떠나기 전에 미리 알려 드립니다.</span></p><noscript><p class="lead">유모차 기준과 휠체어 기준을 함께 적었습니다.</p></noscript><form class="seek js" id="seek" role="search"><input id="q0" type="search" placeholder="장소나 지역 이름" aria-label="가려는 곳 찾기" autocomplete="off" enterkeyhint="go"><button type="submit">찾기</button><ul id="hits" hidden></ul></form><p class="pick"><a class="js" href="#find">{n}곳에서 골라 보기</a><a href="walk/">도착하셨다면 길 안내</a></p></div>
+    m=f'''<div class="home"><div class="hero"><h1><span data-w="s">유모차로</span><span data-w="w" hidden>휠체어로</span> 가도 괜찮을까?</h1><p class="lead"><span data-w="s">계단과 흙길, 수유실까지 떠나기 전에 미리 알려 드립니다.</span><span data-w="w" hidden>계단과 가파른 길, 화장실까지 떠나기 전에 미리 알려 드립니다.</span></p><noscript><p class="lead">유모차 기준과 휠체어 기준을 함께 적었습니다.</p></noscript><form class="seek js" id="seek" role="search"><input id="q0" type="search" placeholder="장소나 지역 이름" aria-label="가려는 곳 찾기" autocomplete="off" enterkeyhint="go"><button type="submit">찾기</button><ul id="hits" hidden></ul></form><p class="pick"><a class="js" href="#find">{n}곳에서 골라 보기</a><a href="#week">이번 주 바뀐 곳</a></p></div>
 <section class="mybox js" id="mybox" hidden><h2>내가 보던 곳</h2><ul class="list" id="mylist"></ul><button type="button" id="forget">본 목록 지우기</button></section>
-<div class="egbox"><h2 class="egh">이렇게 알려 드립니다</h2>{stage(hero,'h2',tabs)}</div></div><div hidden>{todo(hero)}{evidence(hero,True)}</div>
-<a class="walkgo homewalk" href="walk/"><small>도착해서 걷기</small><b>걷는 동안에도<br>길동무가 함께합니다</b><span>휴대폰 위치로 앞에 있는 계단과 턱, 가파른 길을 미리 말해 드립니다. {len(WALK)}곳에서 쓸 수 있습니다.</span><i>길 안내 열기</i><img src="walk/cover.jpg" alt="" width="260" height="460" loading="lazy"></a>
+{tryit()}<div class="egbox"><h2 class="egh">떠나기 전에는 이렇게 알려 드립니다</h2>{stage(hero,'h2',tabs)}</div></div><div hidden>{todo(hero)}{evidence(hero,True)}</div>
+{news()}{changes()}
 <section class="find" id="find"><h2>{n}곳에서 골라 보기</h2><input id="q" type="hidden" value=""><div class="filt">{need}<div><p class="lab">길 상태</p><div class="rows" role="group" aria-label="길 상태">{rows_}</div></div></div>
-<div class="cnt"><span id="cnt" aria-live="polite">{n}곳</span><button type="button" id="every" hidden>전체 {n}곳 보기</button></div><button type="button" class="rest" id="wide" hidden></button><ul class="list two2" id="list">{''.join(item(p,'p/',i) for i,p in enumerate(order))}</ul><button type="button" class="rest" id="rest">나머지 {n-10}곳 더 보기</button><button type="button" id="see" hidden></button></section>
-<details class="from"><summary>{n}곳은 어떻게 골랐나요?</summary><p class="src">{WD} AI 답에 나온 {said_n}곳과 GenRank 순위 10위 안의 {n-said_n}곳입니다. 관광공사 시설표가 있는 {sum(bool(p["c"]) and not api(p) for p in P)}곳 모두 <b>안쪽 길은 아직 조사하지 않았다</b>고 되어 있어, 안쪽 길은 소개글과 관광공사가 현장을 둘러보고 쓴 글에서 찾아 정리했습니다.</p></details>
+<div class="cnt"><span id="cnt" aria-live="polite">{n}곳</span><button type="button" id="every" hidden>전체 {n}곳 보기</button></div><p class="src grs">AI 추천: 출처 <a href="{Q}" target="_blank" rel="noopener">GenRank.com ‘{E(GR["question"])}’</a>, {WEEK} 측정</p><button type="button" class="rest" id="wide" hidden></button><ul class="list two2" id="list">{''.join(item(p,'p/',i) for i,p in enumerate(order))}</ul><button type="button" class="rest" id="rest">나머지 {n-10}곳 더 보기</button><button type="button" id="see" hidden></button></section>
+<details class="from"><summary>{n}곳은 어떻게 골랐나요?</summary><p class="src">{WD} AI 답에 나온 {said_n}곳과 GenRank 순위 10위 안의 {n-said_n}곳입니다. 지난주 답에만 나온 곳은 대부분 들어 있지 않습니다. 관광공사 시설표가 있는 {sum(bool(p["c"]) and not api(p) for p in P)}곳 모두 <b>안쪽 길은 아직 조사하지 않았다</b>고 되어 있어, 안쪽 길은 소개글과 관광공사가 현장을 둘러보고 쓴 글에서 찾아 정리했습니다.</p></details>
 <details class="src3"><summary>AI 추천에 없던 계단과 경사 이야기</summary>{fact}<ul>{''.join(f'<li{"" if a=="한국민속촌" else " data-w=s"}><b>{E(a)}</b><br>{E(t)}<br><a href="{COS}{c}" target="_blank" rel="noopener">관광공사 안내 원문</a></li>' for a,c,t in CITED)}</ul><p class="src" data-w="s">같은 날 다른 AI 다섯 곳의 답에서 ‘유모차’는 한 번 나왔습니다. Gemini가 비자림을 두고 한 말입니다. 네이버 AI탭은 아쿠아플라넷 일산에 장애인 편의시설이 있다고 했습니다.</p></details>
 <details class="from"><summary>지역별로 보기</summary>{nav}</details>'''
     (S/'index.html').write_text(page(hero,'./','나들이 길동무 | 유모차와 휠체어로 가는 나들이 길 안내',f'AI 답과 순위에 나온 나들이 장소 {n}곳을 한국관광공사 안내와 맞춰 정리했습니다. 유모차나 휠체어로 다니기 좋은지, 어디를 조심해야 하는지, 가기 전에 무엇을 물어야 하는지 보여 줍니다.',m,heroes),encoding='utf8')
@@ -417,7 +484,7 @@ def main():
     ais={}
     for p in P:
         for a_,_ in p['ai']:ais[a_]=ais.get(a_,0)+1
-    listing(f'q/{QS}/','가족이 가기 좋은 명소는? AI 여섯 곳의 답을 유모차 기준으로 정리','가족이 가기 좋은 명소는?',f'{WEEK}에 AI 여섯 곳이 추천한 {said_n}곳을 관광공사 안내와 맞춰 정리했습니다. 답에 ‘유모차’는 한 번, ‘계단’은 한 번도 나오지 않았습니다.',[p for p in P if p['ai']],'<p class="src">'+', '.join(f'{k} {v}곳' for k,v in sorted(ais.items(),key=lambda t:-t[1]))+f'을 추천했습니다. <a href="{Q}" target="_blank" rel="noopener">답 원문 (GenRank)</a></p>')
+    listing(f'q/{QS}/','가족이 가기 좋은 명소는? AI 여섯 곳의 답을 유모차 기준으로 정리','가족이 가기 좋은 명소는?',f'{WEEK}에 AI 여섯 곳이 추천한 {said_n}곳을 관광공사 안내와 맞춰 정리했습니다. 답에 ‘유모차’는 한 번, ‘계단’은 한 번도 나오지 않았습니다.',[p for p in P if p['ai']],'<p class="src">'+', '.join(f'{k} {v}곳' for k,v in sorted(ais.items(),key=lambda t:-t[1]))+f'을 추천했습니다. <a href="{Q}" target="_blank" rel="noopener">AI 답 원문 (GenRank.com)</a>, {WEEK} 측정</p>')
     if BASE:
         us=['']+[f'q/{urllib.parse.quote(QS)}/']+[f'r/{urllib.parse.quote(k)}/' for k in REG]+[f'p/{url(p["n"])}/' for p in P]+['walk/'];(S/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+''.join(f'<url><loc>{BASE}/{u}</loc></url>' for u in us)+'</urlset>',encoding='utf8');(S/'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {BASE}/sitemap.xml\n',encoding='utf8')
     from fontTools import subset  # 글꼴: 쓰는 글자만 담는다
