@@ -30,7 +30,7 @@
 
 /* 지역, 질문 쪽: 유모차와 휠체어 가운데 고른 쪽만 보여 준다. 처음에는 다른 화면처럼 유모차로 둔다 */
 (() => {
-  const list = document.querySelector('.list [data-u]'), top = document.querySelector('.top');
+  const list = document.querySelector('main [data-u]'), top = document.querySelector('.top');
   if (!list || !top) return;
   const box = document.createElement('div'), store = (k, v) => { try { return v ? localStorage.setItem(k, v) : localStorage.getItem(k) } catch (e) { return null } };
   box.className = 'who'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', '누구와 가나요');

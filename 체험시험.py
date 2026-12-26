@@ -16,8 +16,13 @@ with sync_playwright() as p:
         if PICK and f'{eng}{w}' not in PICK:continue
         b=getattr(p,eng).launch();c=b.new_page(viewport={'width':w,'height':h});er=[];c.on('pageerror',lambda e:er.append(str(e)));c.add_init_script(STUB);c.goto(B,wait_until='domcontentloaded',timeout=60000);c.wait_for_timeout(1200);n=f'{eng} {w}'
         t(c.evaluate('document.documentElement.scrollWidth-innerWidth')<=0,n+' 넘침')
+        t(f"{D['talk']['answers']}편 중 {D['talk']['words']['계단']}편" in c.inner_text('#news'),n+' 답 수');t(c.locator('#news .claim li').count()==1 and c.locator('#news .grs a[href*="genrank.com/ko-kr/q/"]').count()==1,n+' 첫 화면에는 한 곳만')
+        c.click('#news a.rest');c.wait_for_url('**/ai/');c.wait_for_timeout(500);t(c.evaluate('document.documentElement.scrollWidth-innerWidth')<=0,n+' AI 이야기 쪽 넘침')  # 긴 이야기는 따로 있다
+        for who,no in(('w','s'),('s','w')):c.click(f'.who [data-w={who}]');t(c.locator(f'main [data-u={who}]:visible').count()>0 and c.locator(f'main [data-u={no}]:visible').count()==0,f'{n} AI 이야기 쪽 {who}만 보임')
         t(f"{D['talk']['answers']}편 중 {D['talk']['words']['계단']}편" in c.inner_text('#news'),n+' 답 수');t(c.locator('.claim li').count()==3 and c.locator('#news a[href*="genrank.com/ko-kr/q/"]').count()>=7,n+' 맞춰 본 곳과 링크')
+        t(c.evaluate("Promise.all([...document.querySelectorAll('main a[href]')].filter(a=>a.origin===location.origin).map(a=>fetch(a.href).then(r=>r.ok))).then(a=>a.length>15&&a.every(Boolean))"),n+' AI 이야기 쪽의 이어진 주소')
         new=c.locator('#week .chg').first.locator('li').count()+c.locator('#week details .chg li').count();t(f'새로 나온 {new}곳' in c.inner_text('#week'),n+' 새로 나온 곳 수')
+        c.goto(B,wait_until='domcontentloaded',timeout=60000);c.wait_for_timeout(1200)
         t(c.locator('.tgo a').get_attribute('href')=='walk/' and c.locator('.tgo a').bounding_box()['height']>=44,n+' 길 안내 받기 단추')
         for who in('s','w'):
             c.click(f'.who [data-w={who}]');c.evaluate('SAID.length=0');t(c.evaluate("(document.querySelector('#try').click(),getComputedStyle(document.querySelector('.tryx')).display)")!='none',n+' 여는 동안 닫기');c.wait_for_selector('.trybox.on',timeout=30000);t(c.locator('.tryx').is_hidden(),n+' 열린 뒤 닫기 숨김')

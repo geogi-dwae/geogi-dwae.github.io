@@ -1,5 +1,6 @@
 """도착해서 걷기: 걷기/ 와 지도 자료 → docs/walk/. 만들기.py가 부른다. 따로 실행해도 된다: python 걷기만들기.py  (필요: node)"""
 import json,os,shutil,subprocess
+import 길띠
 from pathlib import Path
 H=Path(__file__).resolve().parent;S=Path(os.environ.get('OUT') or H/'docs');A=H/'걷기';B=S/'walk'
 PATCH=(('band(RUN,.45,','M.b1=band(RUN,.33,'),('const way=band(RUN,','M.b2=band(RUN,'),('PX=o.small?1024:1536','PX=2048'),('M.STOP=STOPD;','M.STOP=STOPD;M.hz=hz;'),('new T.Mesh(G,mat(0x5a6873,{side:T.DoubleSide}))','new T.Mesh(G,seeThru(mat(0x5a6873,{side:T.DoubleSide})))'),('c?mat(0xffffff,{vertexColors:true,side:T.DoubleSide}):','c?seeThru(mat(0xffffff,{vertexColors:true,side:T.DoubleSide})):'),('mat(0xffffff,{vertexColors:true}),S.length','seeThru(mat(0xffffff,{vertexColors:true})),S.length'))
@@ -13,10 +14,10 @@ def main():
         (B/'m'/(k+'.json')).write_text(json.dumps(d,ensure_ascii=False,separators=(',',':')),encoding='utf8')
         L.append(dict(s=k,n=p['n'],r=p['r'],t=p['tel'],k=d['k'],l=d['i']['len'],o=1 if d['off']>=15 else 0,la=round(o[0],5),lo=round(o[1],5)))
     # 목록 이름표는 출발 전 화면과 같은 판단(logic.js)에서 만든다
-    J=r"const{route,verdict}=require(process.argv[1]),fs=require('fs');let o={};for(const f of fs.readdirSync(process.argv[2])){const D=JSON.parse(fs.readFileSync(process.argv[2]+'/'+f,'utf8')),W=route(D);o[f.slice(0,-5)]=Object.fromEntries(['s','w'].map(w=>{const v=verdict(D,W,w);return[w,[v.c,v.tag]]}));o[f.slice(0,-5)].x={ev:W.ev,ring:W.ring.length}}console.log(JSON.stringify(o))"
+    J=r"const{route,verdict}=require(process.argv[1]),fs=require('fs');let o={};for(const f of fs.readdirSync(process.argv[2])){const D=JSON.parse(fs.readFileSync(process.argv[2]+'/'+f,'utf8')),W=route(D);o[f.slice(0,-5)]=Object.fromEntries(['s','w'].map(w=>{const v=verdict(D,W,w);const some=v.k==='car'&&v.car<W.L/2||v.k==='st',half=v.k==='car'&&!some&&v.car<W.L*.6;return[w,[some?'na':v.c,half?'절반이 찻길':v.tag]]}));o[f.slice(0,-5)].x={ev:W.ev,ring:W.ring.length,seg:W.K.map((k,i)=>[k,W.C[i],W.C[i+1]]),hill:W.hill,off:D.off}}console.log(JSON.stringify(o))"
     tag=json.loads(subprocess.run(['node','-e',J,str(A/'logic.js'),str(B/'m')],check=True,capture_output=True).stdout.decode('utf8'))
     X={k:v.pop('x') for k,v in tag.items()}
-    for p in L:p['w']=tag[p['s']]
+    for p in L:p['w']=tag[p['s']];p['b']=길띠.outer(p|X[p['s']])
     (B/'list.js').write_text('const PLACES='+json.dumps(L,ensure_ascii=False,separators=(',',':'))+';\nconst NOWAY='+json.dumps([n for n in (p['n'] for k,p in P.items() if k not in O)],ensure_ascii=False,separators=(',',':'))+';\n',encoding='utf8')
     for f in('index.html','walk.css','walk.js','logic.js','nav3d.js','flat.js'):shutil.copy(A/f,B/f)
     # 입체 지도는 장소 쪽의 map.js를 쓴다. 길 띠를 갈아 끼우고, 사람을 가리는 건물과 나무를 비울 수 있게 바꾼다

@@ -1,0 +1,71 @@
+/* 모든 화면이 함께 쓰는 것: 길 한 줄 그림(.ln)과 아래 메뉴(.dock) */
+
+/* ---- 길 한 줄: 왼쪽이 내리는 곳, 깃발이 입구, 그 오른쪽이 안쪽 길 ---- */
+.ln{display:flex;align-items:center;width:100%;height:22px;max-width:520px}
+.ln .o,.ln .n{position:relative;display:block;height:10px;flex:3 1 0;min-width:0;background:repeating-linear-gradient(90deg,#7d8c85 0 5px,transparent 5px 10px) center/100% 3px no-repeat;color:inherit}
+.ln .n{flex:1.15 1 0;margin-left:3px}.ln .o{margin:0 3px}
+.ln .o.gap{margin-right:17px}.ln .o.gap::after{content:"";position:absolute;left:100%;top:50%;margin-top:-1.5px;width:14px;height:3px;background:repeating-linear-gradient(90deg,#7d8c85 0 4px,transparent 4px 7px)}
+.ln .o i,.ln .n i{position:absolute;top:0;bottom:0;background:#1a7a58}
+.ln i:first-child:not(.ed){border-radius:5px 0 0 5px}
+.ln .n i{left:0;right:0;border-radius:0 5px 5px 0}
+.ln i.q{background:#84988f}.ln i.u{background:#b3823f}
+.ln i.car{background:#f0b400;box-shadow:inset 0 0 0 1.5px #a87500}.ln i.car::after{content:"";position:absolute;left:3px;right:3px;top:4px;height:2px;background:repeating-linear-gradient(90deg,#fff 0 6px,transparent 6px 11px)}
+/* 안내에만 나온 길: 속을 비우고 테두리만. a 다닐 수 있음, b 흙길·돌길, r 바닥은 안내에 없음, y 일부만 확인됨, w 배 */
+.ln i.a,.key2 .a{background:#e3f3eb;box-shadow:inset 0 0 0 2px #1a7a58}.ln i.b,.key2 .b{background:#f6ecdd;box-shadow:inset 0 0 0 2px #9a6a2a}.ln i.r,.key2 .r{background:#fff;box-shadow:inset 0 0 0 2px #7d8c85}
+.ln i.y,.key2 .y{background:repeating-linear-gradient(90deg,#7d8c85 0 5px,transparent 5px 10px) 5px 50%/calc(100% - 10px) 3px no-repeat #fff;box-shadow:inset 0 0 0 2px #7d8c85}
+.ln i.w,.key2 .w{background:repeating-linear-gradient(90deg,#2f7fa8 0 7px,transparent 7px 11px) 6px 50%/calc(100% - 12px) 3px no-repeat #dceef6;box-shadow:inset 0 0 0 2px #2f7fa8}
+.ln i.h,.key2 .h{background:repeating-linear-gradient(115deg,#d9601f 0 5px,#f3a36f 5px 8px)}.ln i.hh,.key2 .hh{background:repeating-linear-gradient(115deg,#a82a08 0 6px,#e08a6b 6px 8px)}
+.ln i.t{min-width:6px;background:repeating-linear-gradient(90deg,#c2371a 0 3px,#fff 3px 5px)}
+.ln s,.key2 s{position:absolute;top:50%;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;background:#ffd338;border:2px solid #14201b;border-radius:3px;transform:rotate(45deg);font-size:0}
+.ln s.t,.key2 s.t{background:#c2371a}.ln s.sd,.key2 s.sd{background:#fff;width:11px;height:11px;margin:-5.5px 0 0 -5.5px}
+.ln s.up,.key2 s.up{width:17px;height:15px;margin:-9px 0 0 -8.5px;border:0;border-radius:0;transform:none;background:#14201b;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ln s.up::after,.key2 s.up::after{content:"";position:absolute;inset:3.5px 3.5px 2px;background:#ffd338;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.ln .ed{flex:none;display:block;width:20px;height:20px;border-radius:6px;background:#14201b center/14px no-repeat}
+.ln .park{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 21V4h6a5 5 0 0 1 0 10H8' fill='none' stroke='white' stroke-width='3.6'/%3E%3C/svg%3E")}
+.ln .bus{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 4h14v14H5zM5 12h14M8 18v3M16 18v3' fill='none' stroke='white' stroke-width='2.8'/%3E%3C/svg%3E")}
+.ln .rail{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 17V9a6 6 0 0 1 12 0v8zM6 11h12M8 17l-3 5M16 17l3 5' fill='none' stroke='white' stroke-width='2.6'/%3E%3C/svg%3E")}
+.ln .from{border-radius:50%;width:14px;height:14px;margin:0 3px}
+.ln .gate{border-radius:50%;background-color:#0a5c42;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 21V4h11l-3 4 3 4H7' fill='white' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E")}
+/* 띠 아래의 짧은 말 */
+.lc{display:flex;width:100%;justify-content:space-between;gap:8px;max-width:520px;font-size:.8125rem;line-height:1.35;color:#53605a}
+.lc span:last-child{text-align:right}
+/* 장소 쪽의 큰 띠 */
+.way{margin:14px 0 18px;max-width:640px}.way .ln{height:34px;max-width:none}.way .ln .o,.way .ln .n{height:16px}.way .ln .ed{width:30px;height:30px;border-radius:9px;background-size:20px}.way .ln .from{width:20px;height:20px;border-radius:50%}.way .ln .gate{border-radius:50%}
+.way .ln i:first-child:not(.ed){border-radius:8px 0 0 8px}.way .ln .n i{border-radius:0 8px 8px 0}.way .ln i.car::after{top:7px}
+.way .ln s{width:19px;height:19px;margin:-9.5px 0 0 -9.5px;border-width:2.5px;border-radius:4px}.way .ln s.sd{width:16px;height:16px;margin:-8px 0 0 -8px}.way .ln s.up{width:25px;height:22px;margin:-13px 0 0 -12.5px;border-radius:0}
+.wl{display:flex;margin:6px 0 0;font-size:.875rem;line-height:1.35;font-weight:800}.wl>div{position:relative;flex:3 1 0;min-width:0;min-height:2.8em;margin:0 3px 0 33px}.wl>p{flex:1.15 1 0;min-width:0;margin:0 0 0 0;padding-left:0;text-align:right}
+.waybox{margin:22px 0 4px}.waybox h3{margin:0;font-size:1.125rem;letter-spacing:-.02em}.way .key2{margin:6px 0 0}.way .hl{margin:8px 0 0;font-size:.9375rem;line-height:1.5}
+.k2{margin:10px 0 6px;font-size:.8125rem;color:#53605a}.k2>b{color:#14201b}.k2 .key2{margin:4px 0}.k2 summary{display:inline-block;min-height:44px;line-height:44px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;list-style:none;font-weight:500}.k2 summary::-webkit-details-marker{display:none}.k2 summary::after{display:none!important}.k2 details{border:0!important;padding:0!important;margin:0!important}
+.wl div span{position:absolute;top:0;transform:translateX(-50%);text-align:center;white-space:nowrap}.wl small{display:block;font-weight:500;color:#53605a;font-size:.8125rem}
+.way figcaption{display:flex;justify-content:space-between;gap:12px;font-weight:800;line-height:1.4;margin-bottom:8px}.way figcaption span:last-child{text-align:right}.way figcaption span{text-wrap:balance}.way figcaption span:last-child{flex:none;max-width:50%}
+@media(min-width:1000px){.way{max-width:none}}
+.wl:not(:has(span)){display:none}
+/* 띠 읽는 법 */
+.key2{list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px;margin:8px 0 4px;padding:0;font-size:.8125rem;color:#53605a;line-height:1.6}
+.key2 li{display:flex;align-items:center;gap:6px}.key2 i{position:relative;display:block;width:22px;height:10px;border-radius:3px;background:#1a7a58}.key2 span{position:relative;display:block;width:16px;height:16px}.key2 span s{left:50%}
+.key2 .q{background:#84988f}.key2 .u{background:#b3823f}.key2 .car{background:#f0b400;box-shadow:inset 0 0 0 1.5px #a87500}.key2 .no{height:3px;border-radius:0;background:repeating-linear-gradient(90deg,#7d8c85 0 5px,transparent 5px 9px)}
+
+/* ---- 아래 메뉴: 휴대폰에서는 아래에 붙고, 넓은 화면에서는 위로 올라간다 ---- */
+.dock{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;justify-content:center;background:#fff;border-top:1px solid #d5dcd8;padding:0 6px env(safe-area-inset-bottom)}
+.dock a{flex:1 1 0;max-width:140px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:800 .8125rem/1.25 P,Pretendard,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#53605a;text-decoration:none;white-space:nowrap}
+.dock svg{display:block;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.dock a[aria-current]{color:#0a5c42}.dock a[aria-current] svg{stroke-width:2.8}
+.dock a:focus-visible{outline:3px solid #b56f00;outline-offset:-3px}
+body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
+/* 단추로 옮겨 갈 때 아래 메뉴 밑에 숨지 않게 한다 */
+@media(max-width:899px) and (min-height:481px){html{scroll-padding-bottom:calc(72px + env(safe-area-inset-bottom))}}
+/* 걷는 중, 기록하는 중, 글을 치는 중에는 치운다 */
+body.nav .dock,body:has(#live:not([hidden]) #stop) .dock,body:has(input[type=search]:focus,textarea:focus) .dock{display:none}body.nav{padding-bottom:0}
+/* 눕힌 휴대폰과 글자를 아주 크게 쓰는 화면: 화면을 가리지 않게 맨 위에 한 줄로 두고, 같이 넘어가게 한다 */
+@media(max-height:480px),(max-width:15em){.dock{position:static;border:0;border-bottom:1px solid #d5dcd8;padding:0 6px}.dock svg{display:none}.dock a{min-height:44px;font-size:.9375rem}body{padding-bottom:0}}
+@media(max-width:15em){.dock{flex-wrap:wrap}.dock a{flex:1 1 45%}}
+/* 넓은 화면: 로고와 같은 줄 가운데 */
+@media(min-width:900px) and (min-height:481px){.dock{position:absolute;top:0;bottom:auto;left:50%;right:auto;transform:translateX(-50%);border:0;background:none;gap:4px;padding:14px 0 0}.dock a{flex:none;min-height:44px;padding:0 14px;font-size:1rem;border-radius:12px}.dock a:hover{background:#e6eeea}.dock svg{display:none}.dock a[aria-current]{background:#e6eeea}body{padding-bottom:0}.offl:not([hidden])~.dock{top:38px}.top .seekl{display:none!important}}
+/* 길 안내와 덜컹한 자리는 본문이 좁아, 조금 넓은 화면에서는 로고 위에 따로 둔다 */
+@media(min-width:900px) and (max-width:999px) and (min-height:481px){body:has(.bar0) .dock{position:static;transform:none;padding:6px 0;border-bottom:1px solid #d5dcd8}}
+@media print{.dock{display:none}}
+/* 인터넷이 끊겼을 때 */
+.offl{position:relative;z-index:21;margin:0;padding:8px 20px;background:#14201b;color:#fff;font:800 .9375rem/1.45 P,Pretendard,sans-serif;text-align:center}body.nav .offl{display:none}
+.wl em{font-style:normal}@media(max-width:350px){.wl em{display:none}}
+.ln .n i.a:has(+i.b){right:45%;border-radius:5px 0 0 5px}
+.wl div span.l{transform:none;text-align:left}

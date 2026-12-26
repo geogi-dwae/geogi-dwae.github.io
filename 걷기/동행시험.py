@@ -28,7 +28,7 @@ with sync_playwright() as p:
     b=getattr(p,eng).launch();F=sorted(x.stem for x in (H/'m').glob('*.json'))
     for k,s in enumerate(F[i::n]):
       for w in 'sw':
-        random.seed(s+w);c=b.new_context(viewport=dict(width=375,height=[664,812][k%2]),permissions=['geolocation'],reduced_motion=['reduce','no-preference'][k%2]);g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));out=[];g.on('request',lambda r:out.append(r.url) if not r.url.startswith(U.replace('walk/','')) and not r.url.startswith('data:') else None)
+        random.seed(s+w);c=b.new_context(service_workers='block',viewport=dict(width=375,height=[664,812][k%2]),permissions=['geolocation'],reduced_motion=['reduce','no-preference'][k%2]);g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));out=[];g.on('request',lambda r:out.append(r.url) if not r.url.startswith(U.replace('walk/','')) and not r.url.startswith('data:') else None)
         g.goto(U+'?p='+urllib.parse.quote(s)+'&flat#'+w);g.wait_for_selector('#sheet');I=g.evaluate(PREP);N=s+w;L=I['L'];o=I['o']
         def put(d,acc=8,jit=4,side=0):
             q=g.evaluate(LL,d)[0];la,lo=q['ll'];x,y=random.uniform(-jit,jit),random.uniform(-jit,jit);v=q['d'];m=(v[0]**2+v[1]**2)**.5 or 1;x+=-v[1]/m*side;y+=v[0]/m*side
@@ -63,6 +63,6 @@ with sync_playwright() as p:
         g.reload();g.wait_for_selector('#sheet');g.evaluate(PREP);put(L*.4-15,8,0);g.click('#start');g.wait_for_timeout(150);t('지난번에 저장한 돌길' in T(g)+T(g,'#next') or '계단' in T(g),f"{N} 다시 왔을 때 남긴 곳 {T(g)} {T(g,'#next')}")
         t(not g.evaluate(OVER),f'{N} 넘침 {g.evaluate(OVER)}');g.click('#stop');t(not g.evaluate(OVER),f'{N} 출발 전 넘침 {g.evaluate(OVER)}');t(g.locator('#mine li').count()==1,N+' 남긴 목록');g.click('#mine li button');t(g.evaluate("k=>localStorage.getItem(k)===null",'g-walk-'+s),N+' 지우기')
         t(not er,f'{N} 오류 {er}');t(not out,f'{N} 바깥으로 나간 요청 {out}');c.close()
-    c=b.new_context();g=c.new_page();g.goto(U);z=g.evaluate(SHAKE);print('흔들림별 [뒤집힘%, 계단 놓침%]',z);t(all(v[1]<=1 for k,v in z.items() if k!='8m/0.95'),f'튄 위치에 계단 놓침 {z}')
+    c=b.new_context(service_workers='block',);g=c.new_page();g.goto(U);z=g.evaluate(SHAKE);print('흔들림별 [뒤집힘%, 계단 놓침%]',z);t(all(v[1]<=1 for k,v in z.items() if k!='8m/0.95'),f'튄 위치에 계단 놓침 {z}')
     b.close()
 print(eng,sys.argv[1],'통과',ok,'실패',len(bad),*bad[:14],sep='\n ' if bad else ' ')

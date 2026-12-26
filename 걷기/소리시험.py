@@ -10,7 +10,7 @@ with sync_playwright() as p:
     b=p.chromium.launch()
     for s in sorted(x.stem for x in (H/'m').glob('*.json'))[i::n]:
         for w in 'sw':
-            c=b.new_context(viewport=dict(width=390,height=844),reduced_motion='reduce');c.clock.install();c.add_init_script(FAKE);g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));g.goto(U+'?p='+urllib.parse.quote(s)+'&flat#'+w);c.clock.run_for(500);g.wait_for_selector('#rname');g.add_script_tag(content=T_);N=s+w
+            c=b.new_context(service_workers='block',viewport=dict(width=390,height=844),reduced_motion='reduce');c.clock.install();c.add_init_script(FAKE);g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)));g.goto(U+'?p='+urllib.parse.quote(s)+'&flat#'+w);c.clock.run_for(500);g.wait_for_selector('#rname');g.add_script_tag(content=T_);N=s+w
             r=g.evaluate("async()=>{window.D_=await(await fetch('m/'+encodeURIComponent(new URLSearchParams(location.search).get('p'))+'.json')).json();window.W_=동행.route(D_);window.C_=좌표대조(D_,W_);return{L:W_.L,hill:W_.hill,turns:W_.turns.map(t=>[t.a,t.d]),ev:W_.ev}}");L=r['L']
             def walk(path):
                 for x in path:g.evaluate("s=>{window.POS=s;const[la,lo]=동행.toLL(D_,...W_.at(s));CB({coords:{latitude:la,longitude:lo,accuracy:6}})}",x);c.clock.run_for(1000)

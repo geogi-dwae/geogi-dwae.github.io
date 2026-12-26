@@ -97,3 +97,7 @@ body.try #report{display:none}
 #pick .one{display:block;margin-top:8px}
 .duo.one{grid-template-columns:1fr}.duo.one .two{grid-template-columns:1.35fr 1fr}.duo.one .two>*{white-space:nowrap;padding:6px 4px;gap:4px}
 .go2{display:inline-flex;align-items:center;min-height:44px}
+/* 목록의 길 한 줄(common.css) */
+#list .ln{display:flex;margin:4px 0 2px}#list .ln>span{display:block;color:inherit;font-size:0}#list li a>span{flex:1 1 0;min-width:0}#pick{padding-bottom:24px}
+#list .lw{display:block;width:100%}
+@media(max-width:15em){#list a img{width:48px;height:48px;object-fit:cover}#list a{gap:8px}}

@@ -14,7 +14,7 @@ if(!window.DeviceMotionEvent)window.DeviceMotionEvent=function(){};window.SHARED
 let T=0;const P0=performance.now.bind(performance);performance.now=()=>P0()+T;
 window.RIDE=(from,to,bumps,la=37.28,lo=127.01,acc=5)=>{const d=Math.sign(to-from)||1;let ring=-1e9,B=[...bumps];for(let m=from;d>0?m<to:m>to;m+=d*.016){T+=16;if(B.length&&(d>0?m>=B[0]:m<=B[0])){ring=T;B.shift()}const q=(T-ring)/1000,v=Math.sin(T*.11)*.3+Math.sin(T*.041)*.2+(q<.6?11*Math.exp(-q*13)*Math.cos(56*q):0),e=new Event('devicemotion');Object.defineProperty(e,'accelerationIncludingGravity',{value:{x:0,y:9.81+v,z:0}});dispatchEvent(e);if(Math.round(m/.016)%62===0&&CB)CB({timestamp:Date.now(),coords:{latitude:la,longitude:lo+m/88590,accuracy:acc}})}};"""
 def open_(b,w=390,h=844,at='bump/',init=FAKE,store=None,**k):
-    c=b.new_context(viewport=dict(width=w,height=h),**k);c.add_init_script(init)
+    c=b.new_context(service_workers='block',viewport=dict(width=w,height=h),**k);c.add_init_script(init)
     if store is not None:c.add_init_script(f"if(!sessionStorage.x){{sessionStorage.x=1;localStorage.setItem('g-bump',{json.dumps(json.dumps(store))})}}")
     g=c.new_page();g.er=[];g.on('pageerror',lambda e:g.er.append(str(e)));g.goto(U+at);g.wait_for_timeout(350);return g
 SPOTS=lambda g:json.loads(g.evaluate("localStorage.getItem('g-bump')||'[]'"))
@@ -61,5 +61,5 @@ with sync_playwright() as p:
     for m in range(0,74):g.evaluate("m=>{const q=동행.toLL(D_,...W_.at(m));CB({coords:{latitude:q[0],longitude:q[1],accuracy:5}})}",m);K.run_for(1000);seen+=g.inner_text('#sign')
     need('지난번에 저장한 덜컹한 곳' in seen,'길 안내의 알림 '+seen[-300:]);need(any('덜컹한 곳' in t for t in g.evaluate('SAID')),'길 안내의 말');need(not g.er,str(g.er));g.context.close()
     # 자바스크립트가 꺼져도 무엇인지 읽힌다
-    c=b.new_context(java_script_enabled=False);g=c.new_page();g.goto(U+'bump/');need('덜컹한 자리가 남습니다' in g.inner_text('main') and 'GenRank.com' in g.inner_text('main'),'첫 HTML');c.close();b.close()
+    c=b.new_context(service_workers='block',java_script_enabled=False);g=c.new_page();g.goto(U+'bump/');need('덜컹한 자리가 남습니다' in g.inner_text('main') and 'GenRank.com' in g.inner_text('main'),'첫 HTML');c.close();b.close()
 print('덜컹 화면 통과',ok,'실패',len(bad),*bad,sep='\n ' if bad else ' ');sys.exit(bool(bad))

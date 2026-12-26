@@ -22,7 +22,7 @@ try:
         G.STATUS.write_text(json.dumps({'at':str(W+datetime.timedelta(n)),'ok':False,'why':'시험'}),encoding='utf8')
         with tempfile.TemporaryDirectory() as d:
             subprocess.run([sys.executable,'만들기.py'],cwd=H,env=os.environ|{'OUT':d,'PYTHONUTF8':'1'},check=True,capture_output=True)
-            F=[f for g in('index.html','p/*/index.html','r/*/index.html','q/*/index.html') for f in Path(d).glob(g)];t(len(F)>60,f'쪽 {len(F)}')
+            F=[f for g in('index.html','ai/index.html','p/*/index.html','r/*/index.html','q/*/index.html') for f in Path(d).glob(g)];t(len(F)>60,f'쪽 {len(F)}')
             for f in F:
                 m=re.findall(r'<p class="old"([^>]*)>([^<]*)</p>',f.read_text(encoding='utf8'));t(m and all(('hidden' not in a and '새 추천 자료를 받지 못했습니다' in x) if see else 'hidden' in a for a,x in m),f'{n}일 {f.parent.name}')
 finally:

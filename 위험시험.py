@@ -3,7 +3,7 @@ import os,sys,json,re,itertools
 from pathlib import Path
 from urllib.parse import quote
 from playwright.sync_api import sync_playwright
-S=Path(__file__).resolve().parent/'docs/p';i,n=map(int,sys.argv[1].split('/'));U=(os.environ.get('TEST_URL') or 'http://127.0.0.1:8852/%EA%B1%B0%EA%B8%B0%EB%8F%BC_v3/docs/')+'p/';BAD={'noride','hard','half','stairs','step','blocked','bad','nodetour'};EX=['bump','steep','mud','st','lift']
+S=Path(__file__).resolve().parent/'docs/p';i,n=map(int,sys.argv[1].split('/'));U=(os.environ.get('TEST_URL') or 'http://localhost:8852/')+'p/';BAD={'noride','hard','half','stairs','step','blocked','bad','nodetour'};EX=['bump','steep','mud','st','lift']
 ok=0;bad=[]
 with sync_playwright() as p:
     b=p.chromium.launch();c=b.new_context(viewport=dict(width=390,height=844),reduced_motion='reduce');g=c.new_page();er=[];g.on('pageerror',lambda e:er.append(str(e)))
